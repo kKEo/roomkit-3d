@@ -8,6 +8,7 @@
   - [Rendering and the look](internals/rendering.md)
   - [Navigation and the camera](internals/camera.md)
   - [Shared events (multiplayer)](internals/multiplayer.md)
+  - [Physics: a walking body](internals/physics.md)
 - [Part II: Install and deploy](deploy/README.md)
   - [Install and run locally](deploy/install.md)
   - [Build and deploy](deploy/deploy.md)

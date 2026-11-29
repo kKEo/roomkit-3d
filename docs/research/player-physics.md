@@ -143,6 +143,22 @@ hand-over of ownership on contact, and the per-event traffic.
 - `WALK_START`: no free floor under the start.
 - `describe` says which objects block, which are stood on and which are passed under.
 
+### 10. Not being tied to one engine
+
+Decision taken with the owner (29 November 2026): start with the plain JavaScript walker, behind a seam.
+
+- **One interface** (`src/physics/engine.js`): `loadEngine(name)` gives an engine, an engine makes a world from the
+  solids, a world steps a body. The viewer, the network and the scene SDK see only the body's state.
+- **Solids are data** (`sceneSolids`, `src/lib/solids.js`): upright prisms with an optional condition. Any engine
+  builds its own colliders from the same list.
+- **Scene keys say what a visitor notices** (`eye`, `speed`, `jumpHeight`, `step`), never an engine's constants.
+  `camera.walk.engine` names the engine and allows one value for now.
+- **Engines load on demand and may start asynchronously**, as a WebAssembly engine has to.
+- **One contract test suite per engine** (`test/physics.contract.js`).
+
+What the seam does not cover: how a move feels differs between engines, so tuning is redone after a swap; and
+pushable items add moving bodies to the interface.
+
 Design choices worth remembering:
 
 - **Rules, not forces.** The body is moved by the game's rules and pushed out of overlaps. No masses, no friction.
@@ -153,12 +169,13 @@ Design choices worth remembering:
 
 ## Implementation plan (phases)
 
-### Phase 1 — The walker, pure
+### Phase 1 — The seam and the built-in engine (done, 29 November 2026)
 **Done when:** the prototype's table above passes as unit tests in Node.
-- `src/lib/walk.js`: `walkWorld(room, solids)`, `stepWalk`, `advance` (fixed steps, leftover time kept), defaults
-  scaled from an eye height. Reuses `roomColliders`' sources (`wallPieces`, `interiorWalls`, `edges`).
-- `src/lib/solids.js`: the runtime part of `objectBox` moved out of `src/lint/geometry.js`, which re-exports it.
-- `test/walk.test.js`.
+- `src/physics/engine.js`: the contract, `walkSettings`, `loadEngine`, `registerEngine`.
+- `src/physics/builtin.js`: the walker, in fixed 1/120 s steps with the leftover time kept.
+- `src/lib/solids.js`: `objectBox` moved out of `src/lint/geometry.js` (which re-exports it), and `sceneSolids`.
+- `test/physics.contract.js`, `test/physics.builtin.test.js`, `test/physics.test.js`.
+- `docs/guide/operator/internals/physics.md`.
 
 ### Phase 2 — Solid objects in a scene
 **Done when:** `check` is clean on every shipped scene and names a doorway that is too narrow.
@@ -181,8 +198,9 @@ Design choices worth remembering:
 - `src/prefabs/sdkCore.js`: `useStandingOn`; `public/scenes/escape-room/prefabs/plate.js`; a human-sized variant
   of the escape room as the walking example.
 
-### Phase 6 — Pushable items (optional, own research first)
-**Done when:** a spike shows a crate pushed by one visitor and seen by another, with its traffic measured.
+### Phase 6 — A second engine, then pushable items (optional, own research first)
+**Done when:** Rapier passes `physicsContract` behind the seam, or the failures show what the interface lacks;
+then a spike shows a crate pushed by one visitor and seen by another, with its traffic measured.
 
 Each phase ships with its tests and its pages in `docs/guide/` (camera internals, scene reference, getting around,
 exploratory rows), as `AGENTS.md` requires.

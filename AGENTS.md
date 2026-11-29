@@ -74,4 +74,5 @@ Follow `.claude/skills/build-prefab/SKILL.md`. A type a scene brings along is on
 | `tools/` | `scene.js` (the command line), `scene/commands.js` (what each command does), `scene/shots.js` (pictures), `mcp.js` (the same tools as an MCP server, registered in `.mcp.json`) |
 | `src/editor/` | the in-browser editor (`edit.html`); it edits the files' text in place |
 | `src/net/`, `server/` | shared events: the sync client and its Node server |
+| `src/physics/` | a visitor's walking body: `engine.js` is the contract every engine meets, `builtin.js` the plain JavaScript one; `src/lib/solids.js` lists what is solid in a scene. Not wired into the viewer yet; see `docs/research/player-physics.md` |
 | `docs/research/` | design notes; `agent-friendly.md` explains the scene tooling and what is planned next; `docs/guide/operator/operations/agents.md` is the short version |

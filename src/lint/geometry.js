@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { objectMatrix } from '../lib/math.js';
+import { PILLAR_HALF, sceneObjects, objectBox, pillarPoly } from '../lib/solids.js';
 
 /**
  * Where a scene's objects are, worked out from the config alone (no renderer): each placed object's box
@@ -7,47 +7,7 @@ import { objectMatrix } from '../lib/math.js';
  * Floor plans are [x, z]; three.js maths only, so this runs in Node.
  */
 
-/** Half the side of a pillar's base block (src/scene/Room.jsx). */
-export const PILLAR_HALF = 0.75;
-
-/** Every placed object with where it is written: `{ key, file, path, owner, obj }`; `owner` is the POI id, null for decor. */
-export function sceneObjects(scene, pois) {
-  return [
-    ...scene.decor.map((obj, i) => ({ key: `decor:${i}`, file: `${scene.name}/scene.json`, path: `decor.${i}`, owner: null, obj })),
-    ...pois.flatMap(p => p.objects.map((obj, i) => ({ key: `${p.id}:${i}`, file: `${scene.name}/${p.file}`, path: `objects.${i}`, owner: p.id, obj }))),
-  ];
-}
-
-const scale3 = s => (Array.isArray(s) ? s : [s, s, s]);
-
-/**
- * The object's box in the room, or null when its prefab declares no geometry for these props:
- * `{ poly, centre, origin, y0, y1, mount, front, round, radius, tilted, local, inverse }`.
- * `poly` is the floor outline (a 16-gon for a round object), `front` the unit [x, z] direction it faces,
- * `tilted` true when it is rotated about x or z, in which case the outline is not meaningful.
- */
-export function objectBox(obj, registry) {
-  let g;
-  try { g = registry.get(obj.type)?.geometry?.(obj.props); } catch { g = null; }
-  if (!g) return null;
-  const m = objectMatrix(obj), s = scale3(obj.scale);
-  const at = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(m); return [v.x, v.z]; };
-  const centre = at((g.min[0] + g.max[0]) / 2, (g.min[2] + g.max[2]) / 2);
-  const radius = ((g.max[0] - g.min[0]) / 2) * Math.max(s[0], s[2]);
-  const poly = g.round
-    ? Array.from({ length: 16 }, (_, i) => [centre[0] + Math.cos((i / 16) * Math.PI * 2) * radius, centre[1] + Math.sin((i / 16) * Math.PI * 2) * radius])
-    : [at(g.min[0], g.min[2]), at(g.max[0], g.min[2]), at(g.max[0], g.max[2]), at(g.min[0], g.max[2])];
-  const f = new THREE.Vector3(0, 0, g.front === '-z' ? -1 : 1).transformDirection(m);
-  const fl = Math.hypot(f.x, f.z) || 1;
-  return {
-    poly, centre, radius, round: g.round, mount: g.mount, local: g,
-    origin: [obj.position[0], obj.position[2]],
-    y0: obj.position[1] + g.min[1] * s[1], y1: obj.position[1] + g.max[1] * s[1],
-    front: [f.x / fl, f.z / fl],
-    tilted: Math.abs(obj.rotation[0]) > 0.01 || Math.abs(obj.rotation[2]) > 0.01,
-    inverse: m.clone().invert(),
-  };
-}
+export { PILLAR_HALF, sceneObjects, objectBox, pillarPoly };
 
 /**
  * A solid piece of an interior wall (`wallPieces`, src/lib/walls.js) as a box of the same shape `objectBox`
@@ -58,9 +18,6 @@ export function wallBox(piece) {
   const local = { min: [-piece.length / 2, 0, -piece.thickness / 2], max: [piece.length / 2, piece.y1 - piece.y0, piece.thickness / 2] };
   return { poly: piece.poly, centre: piece.centre, y0: piece.y0, y1: piece.y1, round: false, local, inverse: m.clone().invert() };
 }
-
-/** The square base of a pillar as an outline. */
-export const pillarPoly = ([x, z]) => [[x - PILLAR_HALF, z - PILLAR_HALF], [x + PILLAR_HALF, z - PILLAR_HALF], [x + PILLAR_HALF, z + PILLAR_HALF], [x - PILLAR_HALF, z + PILLAR_HALF]];
 
 /** How far two convex outlines reach into each other, in metres (separating axes); 0 when they are apart. */
 export function penetration(a, b) {
