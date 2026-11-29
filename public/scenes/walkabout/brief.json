@@ -1,0 +1,18 @@
+{
+  "text": "A small human-sized place to walk in, two rooms joined by a doorway. In the north room a picture hangs on the north wall with a bench in front of it that can be jumped onto, and by the east wall three steps lead up to a platform: each step is low enough to walk onto. In the south room a small sculpture stands on a plinth and a low stage lies by the west wall. Visitors walk on the floor with eyes at 1.6 m.",
+  "expect": [
+    { "room": { "width": 14, "depth": 18, "height": 3.2 } },
+    { "stops": ["hall", "steps", "garden"] },
+    { "object": "picture", "wall": "north" },
+    { "object": "bench", "near": "picture", "within": 2.5 },
+    { "object": "bench", "side": "front", "of": "picture" },
+    { "object": "first step", "near": "second step", "within": 0.1 },
+    { "object": "second step", "near": "platform", "within": 0.1 },
+    { "object": "platform", "wall": "east", "within": 1.5 },
+    { "object": "stage", "wall": "west" },
+    { "object": "sculpture", "near": "stage", "atLeast": 2 },
+    { "stop": "hall", "sees": ["picture", "bench"] },
+    { "stop": "steps", "sees": ["first step", "second step", "platform"] },
+    { "stop": "garden", "sees": ["sculpture"] }
+  ]
+}

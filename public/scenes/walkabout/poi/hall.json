@@ -1,0 +1,11 @@
+{
+  "id": "hall",
+  "label": "Hall",
+  "kicker": "north room",
+  "objects": [
+    { "type": "pictureFrame", "name": "picture", "at": { "wall": "north", "along": 0.5, "height": 1.6 }, "props": { "width": 1.8, "height": 1.2, "exhibit": "icosahedron" } },
+    { "type": "bench", "name": "bench", "position": [0, 0, -6.6], "props": { "width": 2, "height": 0.45, "depth": 0.5 } }
+  ],
+  "camera": { "position": [0, 1.6, -2.4], "target": [0, 1.3, -9] },
+  "content": { "markdown": "content/hall.md" }
+}

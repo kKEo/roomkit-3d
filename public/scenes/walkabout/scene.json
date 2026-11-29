@@ -1,0 +1,22 @@
+{
+  "title": "Walkabout",
+  "brand": "Walkabout",
+  "room": {
+    "width": 14,
+    "height": 3.2,
+    "depth": 18,
+    "pillars": [],
+    "lights": [[0, 3, -4], [0, 3, 5]],
+    "walls": [
+      { "name": "divider", "from": [-7, 1], "to": [7, 1], "openings": [{ "along": 0.5, "width": 1.2, "height": 2.2 }] }
+    ]
+  },
+  "theme": { "fog": [14, 40] },
+  "camera": {
+    "intro": { "position": [0, 2.4, 8], "target": [0, 1.4, -9], "duration": 2600 },
+    "start": "hall",
+    "walk": { "eye": 1.6 }
+  },
+  "effects": { "parallax": 0.2 },
+  "poi": ["poi/hall.json", "poi/steps.json", "poi/garden.json"]
+}

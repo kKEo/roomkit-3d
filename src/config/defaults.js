@@ -53,9 +53,11 @@ export const SCENE_DEFAULTS = {
     unsupportedHint: 'The room is drawn with WebGL 2, which this browser does not support or has turned off. Open the page in a current Chrome, Edge, Firefox or Safari, with hardware acceleration enabled.',
     kicker: '{n} of {total}',
     hint: '[←][→] or mouse wheel — move, [1]–[{keys}] areas, [0] whole room, [Space] look closer, click a marker in the room, drag to look around, [W][A][S][D] fly',
+    hintWalk: '[←][→] or mouse wheel — move, [1]–[{keys}] areas, [0] whole room, [Space] look closer, click a marker in the room, drag to look around, [W][A][S][D] walk',
     hintNoFly: '[←][→] or mouse wheel — move, [1]–[{keys}] areas, [0] whole room, [Space] look closer, click a marker in the room',
     // the same hints on a touchscreen
     hintTouch: 'tap a marker or a number to go there, tap a screen to look closer, drag to look around, pinch to move',
+    hintWalkTouch: 'tap a marker or a number to go there, tap a screen to look closer, drag to look around, push the stick to walk',
     hintNoFlyTouch: 'tap a marker or a number to go there, swipe for the next area, tap a screen to look closer',
     goTo: 'Go to {label}',
     // a stop or doorway with a `lock` that is still shut; a lock's own `message` replaces it
@@ -115,6 +117,10 @@ export const SCENE_DEFAULTS = {
     zoomHint: '[←][→][↑][↓] other screens (with [Ctrl/⌘] while typing), [Esc] back to the room',
     flyHint: '[W][A][S][D] fly, [Q][E] down / up, [Shift] slower, drag — look, wheel or pinch — forward / back, [0] whole room',
     flyHintTouch: 'drag — look around, pinch — forward / back, two fingers — slide, tap a marker or a number to go there',
+    walkHint: '[W][A][S][D] walk, [Shift] run, [Space] jump, drag — look, [1]–[{keys}] areas, [0] whole room',
+    walkHintTouch: 'stick — walk, push it all the way to run, drag — look around, tap a marker or a number to go there',
+    walkStick: 'Walk',
+    walkJump: 'Jump',
     zoomHintTouch: 'the arrows open the other screens, tap outside the screen to go back to the room',
     videoHintTouch: 'the arrows open the other screens, tap outside the screen to go back to the room',
     zoomBack: 'Back',

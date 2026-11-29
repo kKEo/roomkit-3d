@@ -238,7 +238,7 @@ export function makeSchemas(registry = BUILTIN_REGISTRY) {
         run: positive.optional().describe('running, metres a second; default 1.75 × speed'),
         step: positive.optional().describe('the highest edge walked onto without a jump, metres; default 0.3 at an eye height of 1.6'),
         jumpHeight: positive.optional().describe('how high a jump lifts the feet, metres; default 0.84 at an eye height of 1.6'),
-      }).nullable().describe('a scene visitors walk in: a body under gravity that walls and objects stop. null = no walking. The scene checks read it; the viewer does not walk yet'),
+      }).nullable().describe('a scene visitors walk in: a body under gravity that walls and objects stop. null = no walking: taking the camera by hand flies it'),
     }),
     effects: strict({
       ease: z.enum(EASE_NAMES).describe('the curve of flights between stops'),

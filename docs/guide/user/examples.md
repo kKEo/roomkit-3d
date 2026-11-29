@@ -55,6 +55,12 @@ This page describes the four example scenes that ship with Scene Rooms and some 
 - panel text that changes when a puzzle is solved (`"when"` in `poi/switches.json`);
 - a ring on the exit that starts the game again for everyone (a `reset` action, `poi/exit.json`).
 
+**Walkabout** (`public/scenes/walkabout/`). A small human-sized place that is walked in, not flown through. Open it with `?scene=walkabout`. Look here to see:
+
+- a scene that turns walking on (`"camera": { "walk": { "eye": 1.6 } }` in `scene.json`);
+- a bench to jump onto, three steps to climb and a low stage to walk onto (`poi/hall.json`, `poi/steps.json`, `poi/garden.json`);
+- two rooms joined by a doorway a person fits through (`room.walls` in `scene.json`).
+
 ## A room made from a description
 
 All four examples were laid out by hand. A room can also be written by a coding agent (Claude Code, Codex and the like) from a paragraph such as "a gallery, 20 by 30 metres, three pictures on the far wall and a desk in the corner facing the door". The repository is set up for that: the agent writes the files, checks them with `node tools/scene.js check`, and keeps your paragraph in the scene's `brief.json` together with what must therefore be true, so the check also tells you later whether the room still matches. The same goes for new object types: described in words, written as a small module, checked without a browser, and shown in a showroom scene with one stop per type. See [Making a new scene](new-scene.md#keeping-the-description) and, for the commands, the operator guide's [Commands](../operator/operations/commands.md).

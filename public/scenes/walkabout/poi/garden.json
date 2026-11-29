@@ -1,0 +1,11 @@
+{
+  "id": "garden",
+  "label": "Garden",
+  "kicker": "south room",
+  "objects": [
+    { "type": "pedestal", "name": "sculpture", "position": [1.5, 0, 6], "scale": 0.4, "props": { "shape": "torusKnot", "height": 3, "size": 0.7 } },
+    { "type": "bench", "name": "stage", "position": [-5.95, 0, 5.5], "rotation": [0, 90, 0], "props": { "width": 3, "height": 0.25, "depth": 2 } }
+  ],
+  "camera": { "position": [-0.4, 1.6, 2.4], "target": [1, 1, 6] },
+  "content": { "markdown": "content/garden.md" }
+}

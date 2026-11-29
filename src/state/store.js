@@ -223,7 +223,9 @@ export const runtime = {
   stats: null,                  // live rendering figures while the probe runs, see src/scene/Telemetry.jsx
   // free-fly input: held key codes, Shift, pending look (px) and wheel delta (`dolly` along the gaze, `slide` sideways); `touch` is what the fingers did since the
   // last frame, in px: a one-finger drag (look), a two-finger drag (pan) and a pinch (positive = apart), src/lib/touch.js
-  fly: { keys: new Set(), slow: false, look: { x: 0, y: 0 }, dolly: 0, slide: 0, touch: { look: { x: 0, y: 0 }, pan: { x: 0, y: 0 }, pinch: 0 } },
+  // on foot (a scene with `camera.walk`) `slow` (Shift) runs, `jump` asks for a jump and `stick` is the touch stick, each −1…1 with y forward
+  fly: { keys: new Set(), slow: false, look: { x: 0, y: 0 }, dolly: 0, slide: 0, jump: false, stick: { x: 0, y: 0 }, touch: { look: { x: 0, y: 0 }, pan: { x: 0, y: 0 }, pinch: 0 } },
+  walk: { grounded: false, on: null }, // on foot: whether the body stands, and the solid under its feet (null on the floor), set by CameraRig
 };
 
 /** The canvas rectangle the overlays project into; the whole window until the first frame. */

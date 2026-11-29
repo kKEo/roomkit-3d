@@ -187,10 +187,14 @@ Design choices worth remembering:
 - `src/lint/walk.js`: `WALK_DOORWAY`, `WALK_START`, `WALK_CUT_OFF`, and the "on foot" part of `describe`.
 - No shipped scene sets `camera.walk` yet.
 
-### Phase 3 — Walking in the viewer
+### Phase 3 — Walking in the viewer (done, 29 November 2026)
 **Done when:** a visitor walks, runs, jumps onto a bench and is stopped by a locked doorway, by key and by touch.
-- `src/scene/CameraRig.jsx`: a walking branch beside `steer`, blending between steps; `src/state/store.js`: `walk`.
-- `src/ui/useInput.js`: keys; `src/ui/`: the touch stick and jump button; hints in `defaults.js`.
+- `src/physics/walker.js`: `createWalker`, `walkInput`, `stickValue`.
+- `src/scene/CameraRig.jsx`: `turn` (shared with `steer`) and `stride`; the engine is loaded only by a walking scene.
+- `src/ui/useInput.js`: Space jumps on foot (it has nothing to zoom into there, so zoom keeps Space at a stop).
+- `src/ui/WalkPad.jsx`: the touch stick and the jump button; hints in `defaults.js`.
+- `public/scenes/walkabout/`: a human-sized example, the first shipped scene with `camera.walk`.
+- The pedestal declares `solids` (its base and plinth), since its size box includes its rings.
 
 ### Phase 4 — Other visitors
 **Done when:** two browsers see each other walk and jump with feet on the floor, and `make bots` stays in budget.

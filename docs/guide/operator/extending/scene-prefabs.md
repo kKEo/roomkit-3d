@@ -134,7 +134,7 @@ solids: p => [{ min: [-p.width / 2, 0, -0.12], max: [p.width / 2, p.height, 0.12
 - An empty list means nothing is solid.
 - A scene can still overrule the type for one object with `"solid"` in the stop file.
 
-`node tools/scene.js prefabs <scene>` says when a type declares its own solids. The viewer does not walk yet; the scene checks use them when a scene sets `camera.walk`.
+`node tools/scene.js prefabs <scene>` says when a type declares its own solids. They count in a scene that sets `camera.walk`: for the visitor on foot and for the scene checks. The built-in pedestal declares its base disc and its plinth, not its rings.
 
 ## The SDK
 

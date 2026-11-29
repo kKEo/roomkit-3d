@@ -48,6 +48,8 @@ Plinth with a floating, rotating solid and orbit rings. Origin: floor centre.
 
 Placement: focus `[0, h − 0.1, 0]`, distance `12.5`, cam y `3.4`, marker `[0, h + 1.9, 0]`.
 
+On foot (a scene with `camera.walk`) its low base disc is walked onto and its plinth is in the way; the rings and the floating shape are not solid.
+
 ### controlDesk
 
 A curved control-centre console made of desk segments on an arc, with sloped panels of blinking buttons, keyboards and knobs, operator chairs inside the curve, and a wall of screens on posts behind it. Origin: **floor at the middle of the desk**; operators sit on the +Z side, and the arc's centre is at local `[0, 0, radius]`.

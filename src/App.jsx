@@ -10,6 +10,7 @@ import { Labels } from './ui/Labels.jsx';
 import { Options } from './ui/Options.jsx';
 import { ScreenOverlay } from './ui/ScreenOverlay.jsx';
 import { Confirm, Hint, Loader, Notice, Progress } from './ui/Overlays.jsx';
+import { WalkPad } from './ui/WalkPad.jsx';
 import { PerfHud } from './ui/PerfHud.jsx';
 import { AvatarLabels } from './ui/AvatarLabels.jsx';
 import { startSync, useSync } from './net/sync.js';
@@ -109,6 +110,7 @@ export function Viewer({ still = null }) {
           <PerfHud />
           <Minimap />
           <Hint />
+          <WalkPad />
           <Confirm />
           <Notice />
         </>

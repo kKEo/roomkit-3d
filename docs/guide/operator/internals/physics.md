@@ -2,7 +2,7 @@
 
 A visitor's body that walks on the floor, jumps and is stopped by walls and objects is computed behind one small interface, so the code that computes it can be replaced. This page describes that interface, the solids it is given, and the built-in engine.
 
-> The viewer does not use it yet: the camera still flies ([Navigation and the camera](camera.md)). What exists is the engine, its tests, the scene keys ([`camera.walk`](../reference/scene-json.md#walking), an object's `solid`) and the scene checks that read them. The plan is in `docs/research/player-physics.md`.
+> The viewer uses it in a scene with [`camera.walk`](../reference/scene-json.md#walking): taking the camera by hand puts the visitor on their feet ([Navigation and the camera](camera.md#on-foot)). Every other scene is flown in, and loads no engine.
 
 ## The parts
 
@@ -11,10 +11,11 @@ A visitor's body that walks on the floor, jumps and is stopped by walls and obje
 | The seam | `src/physics/engine.js` | The contract, `walkSettings`, and `loadEngine` / `registerEngine` |
 | The built-in engine | `src/physics/builtin.js` | Plain JavaScript, no dependencies, runs in Node |
 | The solids | `src/lib/solids.js` | `sceneSolids(scene, pois)`: everything solid in a scene, in one form |
+| The walker | `src/physics/walker.js` | What the camera rig holds: builds the world from a scene, sets the body down, turns keys and the stick into input |
 | The walk map | `src/lib/walkMap.js` | Where a body can stand in a room and what it reaches on foot |
 | The contract tests | `test/physics.contract.js` | What every engine has to do, run once per engine |
 
-Nothing outside `src/physics/` may import an engine's module. Callers go through `loadEngine`.
+Nothing outside `src/physics/` may import an engine's module. Callers go through `loadEngine`; the viewer goes through `createWalker` on top of it.
 
 ## The contract
 
@@ -62,7 +63,7 @@ What a solid does to a body follows from its heights alone:
 | `map.reach(x, z)` | everything that can be walked to from there: `{ area, has(x, z) }` |
 | `map.area` | square metres of floor to stand on |
 
-The scene checks use it to find a stop that cannot be walked to (`src/lint/walk.js`). The viewer will use `nearestFree` to put a visitor on the floor.
+The scene checks use it to find a stop that cannot be walked to (`src/lint/walk.js`). The viewer uses `nearestFree` to set a visitor down on free floor.
 
 ## Settings
 

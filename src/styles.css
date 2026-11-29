@@ -249,6 +249,14 @@ html:not(.editing) #stage { -webkit-user-select: none; user-select: none; -webki
 /* `touch` is on <html> while the visitor's last press was a finger (store.setTouch) */
 html.touch:not(.editing) .zdir { display: block }
 html.touch:not(.editing) .fsbtn { display: grid }
+/* on foot: a stick under the left thumb, a jump button under the right */
+.walkpad { display: none }
+html.touch:not(.editing) .walkpad { display: block }
+.walkstick, .walkjump { position: fixed; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 6; border: 1px solid var(--accent); background: rgba(0,0,0,.45); color: var(--accent); border-radius: 50%; touch-action: none; -webkit-user-select: none; user-select: none }
+.walkstick { left: calc(22px + env(safe-area-inset-left, 0px)); width: 112px; height: 112px }
+.walkstick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--accent); opacity: .75; pointer-events: none }
+.walkjump { right: calc(22px + env(safe-area-inset-right, 0px)); width: 68px; height: 68px; font: inherit; font-size: 1.3em; cursor: pointer }
+.walkjump:active { background: var(--accent); color: #000 }
 html.touch:not(.editing) :is(.zback, .confirm-box) kbd { display: none }
 html.touch:not(.editing) .hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 24px) }
 html.touch:not(.editing) .iconbtn { width: 40px; height: 40px }

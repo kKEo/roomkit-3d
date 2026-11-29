@@ -2,6 +2,7 @@
 
 [Articles](README.md)
 
+- [Visitors can walk: a first scene on foot](2026-11-29-walking-in-the-viewer.md)
 - [A walking body behind a replaceable physics engine](2026-11-29-walking-body-engine-seam.md)
 - [Scenes can now say what is solid and be checked for walking](2026-11-29-solid-objects-walking-checks.md)
 - [Player physics, part 3: the plan for walking, jumping and solid objects](2026-11-29-player-physics-3-plan.md)

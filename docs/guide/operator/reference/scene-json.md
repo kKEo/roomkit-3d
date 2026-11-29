@@ -111,7 +111,7 @@ Colours accept anything `THREE.Color` parses (hex, `rgb()`, CSS names), except `
 | `start` | POI id, `{ position, target }` or `null` | `null` | where the page opens when the address has no `#poi`, instead of the overview: a POI id (must exist; the `cinema` example lands on its screen) or a fixed camera pose. A pose is flown to like the overview (no panel, no hash); `0` and the logo still go to `overview`. The editor's **Export…** writes the pose of the current view here |
 | `freeFly` | boolean | `true` | `false` switches free flight off: the fly keys, the drag that looks around, the touchpad pinch, the finger gestures and the fly hint do nothing; the mouse wheel only moves between stops, and so does a drag or a swipe left or right |
 | `collide` | boolean | `true` | a camera flown by hand slides along the walls, pillars, floor and ceiling instead of passing through them, once it is inside the room (it can still fly in from the overview); `false` lets it fly through them and out of the room |
-| `walk` | object or `null` | `null` | makes this a scene visitors walk in; see [Walking](#walking). The scene checks read it; the viewer does not walk yet |
+| `walk` | object or `null` | `null` | makes this a scene visitors walk in: taking the camera by hand puts them on their feet instead of flying; see [Walking](#walking) |
 
 ## effects
 
@@ -139,7 +139,7 @@ Shown as a shared event, every visitor of the page sees the others and the same 
 
 `camera.walk` says that visitors walk in this scene: a body under gravity that walls and objects stop. Leave it out, or write `null`, for a scene that is only flown in.
 
-> The viewer does not walk yet. Today `camera.walk` is read by the scene checks and by `describe`, so a scene can be made ready: see the [walking checks](../../tester/running/scene-checks.md) and [Physics: a walking body](../internals/physics.md).
+In a walking scene W A S D walk over the floor, Shift runs and Space jumps; on a touchscreen a stick and a jump button appear. `camera.freeFly: false` turns walking off too, and `camera.collide` does not apply: a walker is always stopped. The shipped example is `walkabout`. The scene checks hold such a scene to its body: see the [walking checks](../../tester/running/scene-checks.md) and [Physics: a walking body](../internals/physics.md).
 
 ```json
 "camera": { "walk": { "eye": 1.6 } }

@@ -40,6 +40,18 @@ Parallax and the idle bob ease to zero exactly as when zoomed, so the camera onl
 
 Every frame the rig also copies the base pose into `runtime.pose` (`position` and `target` arrays, without parallax or bob). The editor's **Use current view** reads it.
 
+## On foot
+
+In a scene with `camera.walk`, taking the camera by hand (`free` in the store) walks instead of flying. `CameraRig` loads the scene's physics engine once and holds a walker (`createWalker`, `src/physics/walker.js`); see [Physics: a walking body](physics.md).
+
+- **Taking over.** The body is set down under the camera, on the nearest free floor, as high as the camera stood, so it drops onto its feet. What is left of the way from the camera to the body's eyes fades out over about a third of a second. With reduced motion the body stands on the floor at once and nothing fades.
+- **Each frame** (`stride`). The gaze turns as in free fly (`turn`, shared with `steer`). `walkInput` turns the held keys, the touch stick and the gaze's yaw into a direction on the floor; the walker steps the engine and gives back where the eyes are, which is where the camera goes.
+- **What does nothing on foot.** `Q` and `E`, the wheel, a pinch and a two-finger drag. A walker is always stopped by what is solid, whatever `camera.collide` says.
+- **Leaving.** Choosing a stop flies there from where the eyes are, as from free fly.
+- `runtime.walk` holds whether the body stands and the solid under its feet, for other code to read.
+
+Until the engine has loaded, or in a room with no floor to stand on, the visitor only looks around.
+
 ## Every frame
 
 - **Parallax.** The smoothed mouse (`runtime.ms`, eased at `3 × dt`) offsets the camera along its right and up vectors by `1.1 × P` and `0.6 × P`, and the look target by `0.12 × P`, where `P = settings.parallax`. While the visitor's last press was a finger (`runtime.touch`) a slow sine drift replaces the mouse. The panel moves the opposite way by up to 7 × 5 px.

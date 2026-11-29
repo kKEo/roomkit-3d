@@ -35,6 +35,28 @@ This page is a checklist for a manual session, grouped by area. Pick the areas y
 | From the whole-room view (`0`), hold `W` | the camera flies in over the wall or through the ceiling, then cannot leave |
 | A scene with `camera.collide: false` | the camera flies through walls again |
 
+## Walking
+
+Open `?scene=walkabout`, a human-sized scene with `camera.walk`.
+
+| Try | Expect |
+| --- | --- |
+| At the Hall stop, hold `W` | the panel closes and the hint lists the walking keys; the view moves forward at eye height (about 4 m a second) and never rises or sinks |
+| Keep holding `W` into the bench | the view stops just short of the bench and stays there |
+| Step back, hold `W` and press `Space` | a jump of under a second; with a short run-up you land on the bench and stand 45 cm higher. Holding `Space` jumps once |
+| `Shift` + `W` | running, nearly twice as fast |
+| `A`, `S`, `D`; then drag with the mouse | sideways and back along the floor; the drag turns the view and walking follows where you look. Looking up or down does not change the speed or lift you |
+| `Q`, `E`, the wheel, a pinch | nothing moves |
+| `S` from the Hall stop | you back through the doorway into the south room; beside the doorway the wall stops you and you slide along it |
+| At the Steps stop, walk at the first step and keep going | you climb the three steps without jumping and stand on the platform; walking off its side drops you to the floor |
+| In the south room, walk onto the stage, and at the sculpture | onto the stage and off again without a jump; onto the sculpture's low base, where the plinth stops you |
+| `1`, `0`, a click on a marker | a flight to that stop or to the whole-room view, as from free fly; `W` there walks again |
+| From the whole-room view (`0`), hold `W` | you are set down on the floor inside the room, by the nearest wall |
+| Reduced motion on, then `W` at a stop | no easing when you take over: the view is at eye height at once |
+| On a phone or tablet (or with touch emulation) | a stick at the bottom left and a jump button at the bottom right. Pushing the stick walks, all the way runs, releasing stops; a drag elsewhere looks around; the button jumps |
+| Throttle the page to a few frames a second and run at a wall | you still stop at the wall |
+| Any other scene, hold `W` | flying as before, and no stick on a touchscreen |
+
 ## Several rooms
 
 | Try | Expect |

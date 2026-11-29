@@ -16,8 +16,8 @@
  *              Lines (cables, beams, captions) are left out. Scene checks and `at` placement use it; a prefab
  *              without one still renders, its geometry is just not checked.
  * - solids:    optional, a function of the props giving what a walking body bumps into, when the one box of
- *              `geometry` is too coarse or a part is solid only sometimes: `[{ min: [x,y,z], max: [x,y,z], while? }]`,
- *              boxes in the same local space as `geometry`. `while` is a condition (src/lib/condition.js): the
+ *              `geometry` is too coarse or a part is solid only sometimes: `[{ min: [x,y,z], max: [x,y,z], round?, while? }]`,
+ *              boxes in the same local space as `geometry` (`round` marks a disc, as there). `while` is a condition (src/lib/condition.js): the
  *              box is solid only while it holds (a door that has not opened). An empty list: nothing is solid.
  *              Without `solids`, the `geometry` box is what is solid (src/lib/solids.js).
  * - keys:      optional, a function of the props giving the shared state the type writes and holds:
@@ -63,7 +63,7 @@ function checkSolids(list) {
   const ok = Array.isArray(list) && list.every(b => b && typeof b === 'object' && vec3(b.min) && vec3(b.max) && b.min.every((v, i) => v <= b.max[i])
     && (b.while == null || conditionSchema.safeParse(b.while).success));
   if (!ok) throw new Error('"solids" must return [{ min: [x,y,z], max: [x,y,z], while?: condition }] with min ≤ max');
-  return list.map(b => ({ min: b.min, max: b.max, ...(b.while ? { while: b.while } : {}) }));
+  return list.map(b => ({ min: b.min, max: b.max, ...(b.round ? { round: true } : {}), ...(b.while ? { while: b.while } : {}) }));
 }
 
 /** A prefab's `geometry()` result with the defaults filled in, or null when it has no solid body for these props. */

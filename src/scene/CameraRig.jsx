@@ -9,6 +9,8 @@ import { flightCurve, flightDuration, posAt } from '../lib/flight.js';
 import { presence } from '../net/sync.js';
 import { collide, roomColliders } from '../lib/collide.js';
 import { isMet } from '../net/condition.js';
+import { loadEngine } from '../physics/engine.js';
+import { createWalker, walkInput } from '../physics/walker.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
@@ -16,6 +18,42 @@ const LOOK = 0.004;     // free fly: radians per pixel of middle-drag
 const PITCH = 1.45;     // free fly: how far up / down the gaze may tilt (short of straight up, where yaw breaks down)
 const DOLLY = 0.005;    // free fly: metres per unit of wheel delta, along the gaze and sideways
 const GRAB = 5;         // free fly, touch: how far away (m) the point is that a two-finger drag keeps under the fingers
+
+/**
+ * Turn the gaze by the pending middle-drag and finger drag: leaves the new direction in `tmp.fwd` and returns its
+ * `yaw` and how far ahead the target was (`reach`). Shared by flying and walking.
+ */
+function turn(b, tmp, px) {
+  const { fly } = runtime, t = fly.touch;
+  const f = tmp.fwd.subVectors(b.tgt, b.pos);
+  const reach = Math.max(1, f.length());
+  f.normalize();
+  const yaw = Math.atan2(f.x, f.z) - fly.look.x * LOOK + t.look.x * px;
+  const pitch = Math.min(PITCH, Math.max(-PITCH, Math.asin(f.y) - fly.look.y * LOOK + t.look.y * px));
+  fly.look.x = fly.look.y = t.look.x = t.look.y = 0;
+  f.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  return { yaw, reach };
+}
+
+/**
+ * On foot (a scene with `camera.walk`): the gaze turns as in free fly, W A S D and the touch stick move the body
+ * over the floor, Shift runs and Space jumps; the engine behind `walker` (src/physics/walker.js) does the rest.
+ * The camera sits at the body's eyes. `tmp.ease` is what is left of the way from where the camera was when the
+ * visitor took over to where the body's eyes are; it fades out, so the view does not jump.
+ */
+function stride(b, walker, seconds, tmp, px) {
+  const { fly } = runtime, t = fly.touch;
+  const { yaw, reach } = turn(b, tmp, px);
+  // on foot the wheel, a pinch and a two-finger drag move nothing
+  fly.dolly = fly.slide = t.pan.x = t.pan.y = t.pinch = 0;
+  const eye = walker.step(walkInput({ keys: fly.keys, stick: fly.stick, yaw, run: fly.slow, jump: fly.jump }), seconds, tmp.eye);
+  fly.jump = false;
+  tmp.ease.multiplyScalar(reducedMotion ? 0 : Math.exp(-seconds * 8));
+  b.pos.set(eye.x, eye.y, eye.z).add(tmp.ease);
+  b.tgt.copy(b.pos).addScaledVector(tmp.fwd, reach);
+  runtime.walk.grounded = walker.body.grounded;
+  runtime.walk.on = walker.body.on;
+}
 
 /**
  * Free fly: yaw / pitch the gaze by the pending middle-drag, accelerate towards the held WASD / QE
@@ -33,14 +71,8 @@ const GRAB = 5;         // free fly, touch: how far away (m) the point is that a
 function steer(b, vel, speed, dt, tmp, px, walls) {
   const { fly } = runtime;
   const from = tmp.from.copy(b.pos);
-  const f = tmp.fwd.subVectors(b.tgt, b.pos);
-  const reach = Math.max(1, f.length());
-  f.normalize();
-  const t = fly.touch;
-  const yaw = Math.atan2(f.x, f.z) - fly.look.x * LOOK + t.look.x * px;
-  const pitch = Math.min(PITCH, Math.max(-PITCH, Math.asin(f.y) - fly.look.y * LOOK + t.look.y * px));
-  fly.look.x = fly.look.y = t.look.x = t.look.y = 0;
-  f.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const { reach } = turn(b, tmp, px);
+  const f = tmp.fwd, t = fly.touch;
   const r = tmp.right.crossVectors(f, UP).normalize();
   const k = fly.keys, wish = tmp.look.set(0, 0, 0);
   if (k.has('KeyW')) wish.add(f);
@@ -72,7 +104,8 @@ function steer(b, vel, speed, dt, tmp, px, walls) {
  * eased position, look-ahead target, FOV "warp" and slight roll mid-flight,
  * mouse parallax and a view offset that keeps the subject clear of the panel.
  * Zooming into a screen flies straight to a head-on view of it and holds the camera still.
- * In free fly (`free` in the store) the visitor steers the camera instead; see `steer`.
+ * In free fly (`free` in the store) the visitor steers the camera instead; see `steer`. In a scene visitors walk in
+ * (`camera.walk`) taking the camera by hand puts them on their feet instead; see `stride`.
  */
 export function CameraRig() {
   const { camera, scene: world } = useThree();
@@ -90,11 +123,23 @@ export function CameraRig() {
   const transit = useRef(null);
   const last = useRef({ nav: null, zoom: null });
   const returnPose = useRef(null); // where the camera was when a screen was zoomed into: where Esc takes it back
-  const tmp = useRef({ from: new V3(), fwd: new V3(), right: new V3(), up: new V3(), look: new V3(), centre: new V3(), vo: { x: 0, y: 0 }, still: 0, wasFree: false }).current;
+  const tmp = useRef({ from: new V3(), fwd: new V3(), right: new V3(), up: new V3(), look: new V3(), centre: new V3(), vo: { x: 0, y: 0 }, still: 0, wasFree: false, ease: new V3(), eye: { x: 0, y: 0, z: 0 }, onFoot: false }).current;
   const vel = useRef(new V3()).current; // free-fly velocity
   // what free fly bumps into; null when the scene lets the camera through walls
   // a locked doorway (`openings[].lock`) stays solid until its lock opens, read live from the event
   const walls = useMemo(() => (scene?.camera.collide ? { ...roomColliders(scene.room), isOpen: isMet } : null), [scene]);
+
+  // on foot: the walker for a scene with `camera.walk`, once its engine has loaded; null in a scene that is flown in
+  const walker = useRef(null);
+  useEffect(() => {
+    if (!scene?.camera.walk) return undefined;
+    let gone = false;
+    loadEngine(scene.camera.walk.engine).then(engine => {
+      if (!gone) walker.current = createWalker(engine, scene, useStore.getState().pois, isMet);
+    }).catch(e => console.error(e));
+    return () => { gone = true; walker.current?.dispose(); walker.current = null; tmp.onFoot = false; runtime.walk.on = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene]);
 
   // `arc`: lift the path through the room centre (POI to POI); otherwise fly straight (zoom in/out)
   // `reverse`: play the flight profile backwards in time (the way back from a screen mirrors the way in)
@@ -203,9 +248,19 @@ export function CameraRig() {
       if (!tmp.wasFree) presence.flight({ kind: 'free', from: { position: b.pos.toArray(), target: b.tgt.toArray() } });
       const { width, depth } = scene.room;
       const fov = (size.width < size.height ? scene.camera.fovPortrait : scene.camera.fov) * DEG;
-      steer(b, vel, Math.max(6, Math.max(width, depth) / 2), dt, tmp, fov / size.height, walls);
+      if (scene.camera.walk) {
+        const w = walker.current;
+        if (w && !tmp.onFoot) {
+          // set the body down under the camera; what is left of the way to its eyes fades out in `stride`
+          tmp.onFoot = w.start(b.pos, { settle: reducedMotion });
+          if (tmp.onFoot) tmp.ease.set(b.pos.x - w.body.position.x, b.pos.y - (w.body.position.y + w.settings.eye), b.pos.z - w.body.position.z);
+        }
+        // until the engine has loaded (or in a room with no floor to stand on) the visitor only looks around
+        if (w && tmp.onFoot) stride(b, w, Math.min(0.25, delta), tmp, fov / size.height);
+        else { turn(b, tmp, fov / size.height); b.tgt.copy(b.pos).addScaledVector(tmp.fwd, 4); }
+      } else steer(b, vel, Math.max(6, Math.max(width, depth) / 2), dt, tmp, fov / size.height, walls);
       presence.pose(b.pos, b.tgt);
-    } else vel.set(0, 0, 0);
+    } else { vel.set(0, 0, 0); tmp.onFoot = false; runtime.walk.on = null; runtime.walk.grounded = false; }
     tmp.wasFree = st.free;
 
     // parallax: mouse, or a slow autonomous drift on touch devices

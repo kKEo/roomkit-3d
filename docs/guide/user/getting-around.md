@@ -108,6 +108,24 @@ Where a room's author has switched free flying off, a swipe left or right goes t
 
 On a laptop with a touchscreen both work: the hints follow whichever you used last, the finger or the mouse.
 
+## Walking
+
+Some scenes are walked in instead of flown through. In those, the same keys put you on your feet: you stay at eye height, walls and furniture stop you, and you can jump. The example scene `walkabout` is one.
+
+| To… | Do this |
+| --- | --- |
+| Walk | `W` `A` `S` `D` |
+| Run | hold `Shift` |
+| Jump | `Space` |
+| Look around | drag across the room |
+| Go back to a stop | a number key, an arrow key, or a click on a marker |
+
+- You walk onto anything up to about knee height (30 cm) without jumping, and you can jump onto things up to about 80 cm.
+- A locked doorway stops you until its lock opens.
+- On a phone or tablet a stick appears at the bottom left and a jump button at the bottom right. Push the stick to walk, all the way to run.
+
+Whether a scene is walked in is set by the person who made it, with `camera.walk` in `scene.json`.
+
 ## The view and the map
 
 Moving the mouse tilts the view a little, so the room feels deep (not while flying freely). On phones and tablets the view drifts slowly on its own instead.

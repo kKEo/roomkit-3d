@@ -1,0 +1,12 @@
+{
+  "id": "steps",
+  "label": "Steps",
+  "kicker": "north room",
+  "objects": [
+    { "type": "bench", "name": "first step", "position": [4.6, 0, -3.2], "props": { "width": 2.4, "height": 0.25, "depth": 0.7 } },
+    { "type": "bench", "name": "second step", "position": [4.6, 0, -3.9], "props": { "width": 2.4, "height": 0.5, "depth": 0.7 } },
+    { "type": "bench", "name": "platform", "position": [4.6, 0, -5.15], "props": { "width": 2.4, "height": 0.75, "depth": 1.8 } }
+  ],
+  "camera": { "position": [0.6, 1.6, -0.9], "target": [4.4, 0.5, -4.2] },
+  "content": { "markdown": "content/steps.md" }
+}

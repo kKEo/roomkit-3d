@@ -195,7 +195,7 @@ A stop can be locked until something has happened in the room: add `"lock"` to i
 
 ## Solid objects
 
-A scene can be set up for walking with `"camera": { "walk": { "eye": 1.6 } }` in `scene.json`. The viewer does not walk yet, but the checks already tell you whether such a scene can be walked round.
+A scene is walked in when its `scene.json` has `"camera": { "walk": { "eye": 1.6 } }` (see [Walking](getting-around.md#walking)). The checks tell you whether such a scene can be walked round.
 
 In a walking scene every object is solid by its size. To change that for one object, give it `"solid"`:
 

@@ -16,7 +16,8 @@ const ARROW_DIR = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arrow
 
 /**
  * Keyboard, wheel, swipe, pointer (for parallax) and #hash navigation; Esc leaves a zoomed-in screen.
- * WASD / QE, a middle-button drag (look) and, once flying, the wheel steer the camera by hand.
+ * WASD / QE, a middle-button drag (look) and, once flying, the wheel steer the camera by hand. In a scene visitors
+ * walk in (`camera.walk`) W A S D walk, Shift runs and Space jumps; the touch stick is src/ui/WalkPad.jsx.
  *
  * On a touchscreen the fingers steer it: a one-finger drag looks around, a two-finger drag slides and a pinch
  * moves forward or back (src/lib/touch.js); a tap stays a click. A drag with the mouse, or a press-and-drag on a
@@ -64,7 +65,12 @@ export function useInput(stageRef, enabled) {
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (typing) return;
-      if (e.key === ' ' && tag !== 'button') { e.preventDefault(); st().zoomIn(); return; }
+      if (e.key === ' ' && tag !== 'button') {
+        e.preventDefault();
+        // on foot Space jumps (there is no stop to look closer at); a held key jumps once
+        if (st().free && st().scene?.camera.walk) { if (!e.repeat) runtime.fly.jump = true; } else st().zoomIn();
+        return;
+      }
       const { fly } = runtime;
       fly.slow = e.shiftKey;
       if (FLY_KEYS.has(e.code) && canFly()) { fly.keys.add(e.code); st().freeFly(); return; }
@@ -85,6 +91,7 @@ export function useInput(stageRef, enabled) {
       const t = runtime.fly.touch;
       t.look.x = t.look.y = t.pan.x = t.pan.y = t.pinch = 0;
       runtime.fly.slide = 0;
+      runtime.fly.jump = false; runtime.fly.stick.x = runtime.fly.stick.y = 0;
     };
 
     let wheelAcc = 0, wheelLock = 0;
