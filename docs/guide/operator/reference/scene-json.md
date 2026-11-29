@@ -147,7 +147,7 @@ In a walking scene W A S D walk over the floor, Shift runs and Space jumps; on a
 
 | Key | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `engine` | `"builtin"` | `"builtin"` | what computes the body; there is one engine so far |
+| `engine` | `"builtin"` or `"rapier"` | `"builtin"` | what computes the body. Both walk alike; `"rapier"` downloads 1.7 MB more and is for what only it can do ([Physics](../internals/physics.md#the-rapier-engine)) |
 | `eye` | metres | `1.6` | floor to eyes. The body, its step, its jump and its speeds keep their proportion to it |
 | `speed` | metres a second | 4 at `eye` 1.6 | walking |
 | `run` | metres a second | 1.75 × `speed` | running |

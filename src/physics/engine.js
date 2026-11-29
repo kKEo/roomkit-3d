@@ -21,6 +21,10 @@
  * - `body` is read, never written, by the caller: `position` (the feet, {x, y, z}), `velocity`, `grounded`,
  *   `on` (the solid the feet rest on, null on the floor or in the air), `view` (the position to draw, smoothed
  *   between the engine's steps) and `settings`. `world.place(body, { x, y, z })` moves it by hand.
+ *
+ * Beyond the contract, an engine may have **items**: loose things under gravity that a walking body pushes. Such a
+ * world also has `createItem`, `own`, `moveItem`, `advance(seconds)` and `items`, and a body says which item it is
+ * up against in `touched` (see ./rapier.js, the only engine with them). The viewer does not use them yet.
  */
 
 /** The eye height (m) everything else is in proportion to. */
@@ -46,7 +50,10 @@ export function walkSettings({ eye = HUMAN_EYE, radius, height, speed, run, step
   return s;
 }
 
-const loaders = new Map([['builtin', () => import('./builtin.js')]]);
+const loaders = new Map([
+  ['builtin', () => import('./builtin.js')],
+  ['rapier', () => import('./rapier.js')], // WebAssembly, in a file of its own: fetched only by a scene that asks for it
+]);
 
 /** The names `loadEngine` takes. */
 export const engineNames = () => [...loaders.keys()];

@@ -232,7 +232,7 @@ export function makeSchemas(registry = BUILTIN_REGISTRY) {
       freeFly: z.boolean().describe('whether visitors may fly the camera by hand'),
       collide: z.boolean().describe('whether walls, pillars and the ceiling stop a camera flown by hand once it is inside the room; false = it flies through them'),
       walk: strict({
-        engine: z.enum(['builtin']).default('builtin').describe('what computes the body; "builtin" is the only one so far'),
+        engine: z.enum(['builtin', 'rapier']).default('builtin').describe('what computes the body: "builtin" (plain JavaScript, nothing more to download) or "rapier" (a WebAssembly engine, about 1.7 MB more to download, fetched only by a scene that asks for it); both walk alike'),
         eye: positive.default(1.6).describe('metres from the floor to the eyes; the body, its step, its jump and its speeds keep their proportion to it'),
         speed: positive.optional().describe('walking, metres a second; default 4 at an eye height of 1.6'),
         run: positive.optional().describe('running, metres a second; default 1.75 × speed'),

@@ -9,7 +9,7 @@ make server            # ws://localhost:8787  (PORT=… npm run server)
 make dev               # the viewer; Vite proxies /ws to the sync server
 ```
 
-Open two browsers on `http://localhost:5180/?scene=loft&event=demo` and fly about. `make bots` (`BOTS=100`) joins 100 fake visitors to the event `load` and prints the traffic. `node tools/loadtest/bots.js --walk` makes them visitors on foot, who stand still part of the time.
+Open two browsers on `http://localhost:5180/?scene=loft&event=demo` and fly about. `make bots` (`BOTS=100`) joins 100 fake visitors to the event `load` and prints the traffic. `node tools/loadtest/bots.js --walk` makes them visitors on foot, who stand still part of the time. `node tools/loadtest/push.js` is an experiment, not a load test: two visitors push one crate between them and it prints the crate's traffic (`--hz` writes a second, `--delay` ms the watcher shows it behind).
 
 ## Configuration
 

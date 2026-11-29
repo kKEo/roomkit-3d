@@ -214,9 +214,58 @@ Design choices worth remembering:
   was built at human size already (1.4 × 2.4 m doorways, a 1.35 m console), and a copy would have doubled five
   object types and eight stops.
 
-### Phase 6 — A second engine, then pushable items (optional, own research first)
+### Phase 6 — A second engine, then pushable items (done, 29 November 2026)
 **Done when:** Rapier passes `physicsContract` behind the seam, or the failures show what the interface lacks;
 then a spike shows a crate pushed by one visitor and seen by another, with its traffic measured.
+
+**The second engine.** `src/physics/rapier.js` (`@dimforge/rapier3d-compat` 0.21), asked for with
+`camera.walk.engine: "rapier"`.
+- It passes all 21 contract tests with the contract unchanged, and the walkabout scene plays alike under both
+  engines in a browser (bench, jump, three steps, doorway, run, touch stick). The seam holds: nothing outside
+  `src/physics/` changed but one enum value in the schema.
+- What the adapter had to work round: the controller's 1 cm gap (the cylinder is that much smaller); a collider is
+  found only after a world step (one of 1e-9 s is taken on a change; one of exactly 0 s empties the lookups the
+  second time); a standing body drifts 1e-7 m a step; the controller does not report what it already rests against.
+- The download: a chunk of 4,338 kB, 1,672 kB gzipped (the `-compat` build inlines the WebAssembly as base64),
+  against 1.7 kB gzipped for the built-in engine. Only a scene that names it fetches it. The plain
+  `@dimforge/rapier3d` build would be smaller but needs a WebAssembly plugin in Vite and in the tests.
+- What the interface lacks, for items only: time for the world apart from a body. `world.step(body, …)` advances
+  one body; loose items need `world.advance(seconds)` once a frame, whoever walks. Items stay outside the contract
+  (`createItem`, `own`, `moveItem`, `advance`, `body.touched`): the built-in engine has none.
+
+**The pushed crate.** `tools/loadtest/push.js`: two visitors, each with a Rapier world, one 20 kg crate, a real
+sync server. The first pushes the crate north and stops; the second walks up and pushes it west.
+- **No protocol change.** The crate is one shared key, `item:crate` → `[x, y, z, yaw]`. Whoever touches it takes
+  it over at once and asks for the key's lease (`grab`); while it moves they write it; when it rests they write
+  its place and `drop`. Everyone else shows what arrives, a little behind, sliding between the last two values.
+- Measured (localhost):
+
+  | Writes a second | Shown behind | Copies apart while pushed (mean) | Up from the pusher | Down to each visitor | Refused writes |
+  | --- | --- | --- | --- | --- | --- |
+  | 4 | 300 ms | 63–72 cm | 0.22 kB/s | 0.29 kB/s | 0 |
+  | 8 | 250 ms | 49–60 cm | 0.42 kB/s | 0.56 kB/s | 0 |
+  | 8 | 120 ms | 27–32 cm | 0.42 kB/s | 0.56 kB/s | 0 |
+  | 8 | 60 ms | 18–22 cm | 0.42 kB/s | 0.56 kB/s | 0 |
+  | 10 | 120 ms | 25–30 cm | 0.52 kB/s | 0.71 kB/s | 0 |
+  | 15 | 120 ms | 26–31 cm | 0.81 kB/s | 1.09 kB/s | 2 |
+  | 20 | 80 ms | 18–21 cm | 1.04 kB/s | 1.40 kB/s | 22 |
+
+- A write is 51–54 B up and 69–73 B down. A crate at rest costs nothing. For scale: a walking visitor costs every
+  other visitor 0.19 kB/s (13 B at 15 Hz), so a pushed crate as a shared key costs three times a visitor.
+  As a binary entry beside the poses (10 B) it would cost 0.08 kB/s at 8 Hz.
+- At rest the two copies are in the same place to the millimetre, as long as the last write arrived. Above the
+  server's 10 writes a second per visitor writes are refused, and when the refused one was the last, the copies
+  stayed 3–5 mm apart: the resting place has to be written until it is echoed.
+- The distance while pushed is delay, not error: the crate moves at 2.7 m/s, and the watcher shows it 60–300 ms
+  late plus up to one write interval.
+- Taking over on touch took 1–12 ms to be confirmed, and the pusher does not wait for it.
+- What the spike does not solve: two visitors pushing at once (only the lease holder pushes; the other is stopped
+  by the crate); a crate pushing a second crate (two keys, two leases, 16 of the 10 writes a second); a visitor
+  standing on a crate someone else moves.
+
+**If pushable objects are built**, the spike says how: a binary item frame batched by the server's tick like the
+poses, not shared keys; a `pushable` key on an object; the viewer moving the object's group from the item; and
+Rapier for every visitor of such a scene. That is a feature of its own, with a plan of its own.
 
 Each phase ships with its tests and its pages in `docs/guide/` (camera internals, scene reference, getting around,
 exploratory rows), as `AGENTS.md` requires.
@@ -240,6 +289,8 @@ exploratory rows), as `AGENTS.md` requires.
    a 10 fps throttle changes nothing.
 4. Two browsers: each sees the other's feet on the floor and a jump; both plates latch only with both standing.
 5. `make bots` with 100 walkers: server egress at or under 2 MB/s, p95 echo under 150 ms.
+6. `npx vitest run test/physics.rapier.test.js`: the second engine passes the contract; `node tools/loadtest/push.js`
+   with a sync server running ends with both copies of the crate in the same place.
 
 ## Sources
 

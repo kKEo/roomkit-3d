@@ -76,13 +76,13 @@ describe('walkSettings', () => {
 
 describe('loadEngine', () => {
   it('names the engines it knows when asked for another', async () => {
-    await expect(loadEngine('nope')).rejects.toThrow(/unknown physics engine "nope" \(known: builtin\)/);
+    await expect(loadEngine('nope')).rejects.toThrow(/unknown physics engine "nope" \(known: builtin, rapier\)/);
   });
 
   it('takes another engine and waits for it to be ready', async () => {
     let ready = false;
     registerEngine('twin', async () => ({ default: { name: 'twin', ready: async () => { ready = true; }, createWorld: () => ({}) } }));
-    expect(engineNames()).toEqual(['builtin', 'twin']);
+    expect(engineNames()).toEqual(['builtin', 'rapier', 'twin']);
     expect((await loadEngine('twin')).name).toBe('twin');
     expect(ready).toBe(true);
     expect((await loadEngine()).name).toBe('builtin');

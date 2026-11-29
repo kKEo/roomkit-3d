@@ -89,7 +89,8 @@ describe('camera.walk and solid in a scene', () => {
   it('reports a misspelt key and an engine there is not', async () => {
     const lines = async walk => (await build(folder({ walk }))).errors.join('\n');
     expect(await lines({ eyes: 1.6 })).toMatch(/camera\.walk.*"eyes".*eye/s);
-    expect(await lines({ engine: 'rapier' })).toMatch(/camera\.walk\.engine/);
+    expect(await lines({ engine: 'havok' })).toMatch(/camera\.walk\.engine/);
+    expect((await build(folder({ walk: { engine: 'rapier' } }))).scene.camera.walk.engine).toBe('rapier');
   });
 
   it('takes "solid" on an object as false or a condition, nothing else', async () => {

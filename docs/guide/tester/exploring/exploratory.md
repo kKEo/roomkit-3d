@@ -49,6 +49,7 @@ Open `?scene=walkabout`, a human-sized scene with `camera.walk`.
 | `Q`, `E`, the wheel, a pinch | nothing moves |
 | `S` from the Hall stop | you back through the doorway into the south room; beside the doorway the wall stops you and you slide along it |
 | At the Steps stop, walk at the first step and keep going | you climb the three steps without jumping and stand on the platform; walking off its side drops you to the floor |
+| In a copy of the scene with `"walk": { "engine": "rapier", "eye": 1.6 }`, repeat the rows above | the same in every row. The browser's network tab shows a `rapier-….js` file of about 1.7 MB; in the scene as shipped it is not fetched |
 | In the south room, walk onto the stage, and at the sculpture | onto the stage and off again without a jump; onto the sculpture's low base, where the plinth stops you |
 | `1`, `0`, a click on a marker | a flight to that stop or to the whole-room view, as from free fly; `W` there walks again |
 | From the whole-room view (`0`), hold `W` | you are set down on the floor inside the room, by the nearest wall |
