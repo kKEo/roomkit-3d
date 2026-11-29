@@ -11,6 +11,7 @@ import { collide, roomColliders } from '../lib/collide.js';
 import { isMet } from '../net/condition.js';
 import { loadEngine } from '../physics/engine.js';
 import { createWalker, walkInput } from '../physics/walker.js';
+import { setStanding } from '../physics/standing.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
@@ -53,6 +54,7 @@ function stride(b, walker, seconds, tmp, px) {
   b.tgt.copy(b.pos).addScaledVector(tmp.fwd, reach);
   runtime.walk.grounded = walker.body.grounded;
   runtime.walk.on = walker.body.on;
+  setStanding(walker.body.on?.key);
 }
 
 /**
@@ -137,7 +139,7 @@ export function CameraRig() {
     loadEngine(scene.camera.walk.engine).then(engine => {
       if (!gone) walker.current = createWalker(engine, scene, useStore.getState().pois, isMet);
     }).catch(e => console.error(e));
-    return () => { gone = true; walker.current?.dispose(); walker.current = null; tmp.onFoot = false; runtime.walk.on = null; };
+    return () => { gone = true; walker.current?.dispose(); walker.current = null; tmp.onFoot = false; runtime.walk.on = null; setStanding(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene]);
 
@@ -260,7 +262,7 @@ export function CameraRig() {
         else { turn(b, tmp, fov / size.height); b.tgt.copy(b.pos).addScaledVector(tmp.fwd, 4); }
       } else steer(b, vel, Math.max(6, Math.max(width, depth) / 2), dt, tmp, fov / size.height, walls);
       presence.pose(b.pos, b.tgt);
-    } else { vel.set(0, 0, 0); tmp.onFoot = false; runtime.walk.on = null; runtime.walk.grounded = false; }
+    } else { vel.set(0, 0, 0); tmp.onFoot = false; runtime.walk.on = null; runtime.walk.grounded = false; setStanding(null); }
     tmp.wasFree = st.free;
 
     // parallax: mouse, or a slow autonomous drift on touch devices

@@ -12,6 +12,6 @@ import { feedSchema } from '../data/feedSchema.js';
  * meta, a semver range such as `^1.0.0`), and the loader refuses a module the app cannot serve instead of
  * failing at render time. Bump the minor for added keys, the major for a key removed or changed in meaning.
  */
-export const SDK_VERSION = '1.0.0';
+export const SDK_VERSION = '1.1.0';
 
 export const META_SDK = Object.freeze({ version: SDK_VERSION, z, screenSchema, screenOrSource, SCREEN_SOURCES, SHAPES, feedSchema });

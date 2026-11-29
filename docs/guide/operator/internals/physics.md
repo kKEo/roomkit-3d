@@ -12,6 +12,7 @@ A visitor's body that walks on the floor, jumps and is stopped by walls and obje
 | The built-in engine | `src/physics/builtin.js` | Plain JavaScript, no dependencies, runs in Node |
 | The solids | `src/lib/solids.js` | `sceneSolids(scene, pois)`: everything solid in a scene, in one form |
 | The walker | `src/physics/walker.js` | What the camera rig holds: builds the world from a scene, sets the body down, turns keys and the stick into input |
+| What is stood on | `src/physics/standing.js` | The key of the object under the visitor's feet, for objects to ask (`useStandingOn` in the scene SDK) |
 | The walk map | `src/lib/walkMap.js` | Where a body can stand in a room and what it reaches on foot |
 | The contract tests | `test/physics.contract.js` | What every engine has to do, run once per engine |
 

@@ -48,12 +48,13 @@ This page describes the four example scenes that ship with Scene Rooms and some 
 - a picture hung on one face of an interior wall (`poi/gallery.json`);
 - free flying that stays inside the rooms: walk through a doorway with `W`, and the walls stop you everywhere else.
 
-**Escape room** (`public/scenes/escape-room/`). A game for two or more people in three rooms joined by vault doors. Open it with `?scene=escape-room`, and send the address to a friend: everyone in it sees and changes the same puzzles. Look here to see:
+**Escape room** (`public/scenes/escape-room/`). A game for two or more people in three rooms joined by vault doors, walked through on foot. Open it with `?scene=escape-room`, and send the address to a friend: everyone in it sees and changes the same puzzles. Look here to see:
 
 - stops and doorways that stay locked until puzzles are solved (`"lock"` in `poi/plate-west.json` and in `scene.json`);
 - four puzzles brought along as the scene's own object types (`prefabs/`): a dial lock with a riddle on a desk screen, a panel of switches and lamps, two pressure plates that need two people at once, and glyph buttons pressed in an order;
 - panel text that changes when a puzzle is solved (`"when"` in `poi/switches.json`);
-- a ring on the exit that starts the game again for everyone (a `reset` action, `poi/exit.json`).
+- a ring on the exit that starts the game again for everyone (a `reset` action, `poi/exit.json`);
+- walking turned on (`"camera": { "walk": { "eye": 1.6 } }` in `scene.json`), so a plate goes down only under someone's feet and a shut vault door stops you.
 
 **Walkabout** (`public/scenes/walkabout/`). A small human-sized place that is walked in, not flown through. Open it with `?scene=walkabout`. Look here to see:
 

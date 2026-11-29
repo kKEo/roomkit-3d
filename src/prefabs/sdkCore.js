@@ -4,13 +4,19 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
-import { Solid, Segs, Outline, useGeometry, useWorld, useHotspot, shapeArgs } from '../scene/core.js';
+import { Solid, Segs, Outline, useGeometry, useWorld, useHotspot, shapeArgs, PoiContext, SlotContext } from '../scene/core.js';
 import { useStore, runtime } from '../state/store.js';
 import { toRad, circlePts } from '../lib/math.js';
 import { META_SDK } from './metaSdk.js';
 import { useShared, useSharedMany, useSharedOwner, getShared, setShared, toggleShared } from '../net/shared.js';
 import { useCondition, isMet } from '../net/condition.js';
 import { useHeld } from '../net/held.js';
+import { objectKey, useStanding } from '../physics/standing.js';
+
+/** Whether this page's visitor stands on the object the calling component draws (on foot, in a scene with `camera.walk`). */
+const useStandingOn = () => useStanding(objectKey(React.useContext(PoiContext), React.useContext(SlotContext)));
+/** Whether the scene is one visitors walk in (`camera.walk`): there, standing on a thing means feet on it. */
+const useWalking = () => useStore(s => !!s.scene?.camera?.walk);
 
 /**
  * The part of a scene prefab's SDK that needs no browser: React, three.js, React Three Fiber's hooks and the app's
@@ -39,6 +45,8 @@ export function sdkCore(moduleUrl) {
     useCondition, isMet,
     // something this visitor holds open while it lasts, seen by everyone in the event (src/net/held.js)
     useHeld,
+    // on foot (a scene with `camera.walk`): whether this visitor's feet are on this object, and whether the scene is walked in
+    useStandingOn, useWalking,
     // the prefab's own files
     moduleUrl,
     assetUrl: rel => new URL(rel, moduleUrl).href,

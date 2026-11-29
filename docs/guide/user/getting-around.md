@@ -22,7 +22,7 @@ The room opens with a view of all of it from above. From there, `→` goes to st
 
 ### In a shared room
 
-When a scene is a shared event, the number at the top right says how many people are in it, and what one visitor changes, everyone sees: a switch, a dial, a door. Some objects react to where people stand: a wardrobe or a server rack opens while **anyone** is at its stop, and a pressure plate stays down only while someone stands on it. In an escape room this is how a door can need two people at once.
+When a scene is a shared event, the number at the top right says how many people are in it, and what one visitor changes, everyone sees: a switch, a dial, a door. Some objects react to where people stand: a wardrobe or a server rack opens while **anyone** is at its stop, and a pressure plate stays down only while someone stands on it. In a scene you walk in, that means walking onto it. In an escape room this is how a door can need two people at once.
 
 ## Options
 

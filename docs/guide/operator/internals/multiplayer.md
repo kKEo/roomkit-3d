@@ -57,6 +57,12 @@ Some state lasts only while somebody keeps it up: the wardrobe's and the server 
 
 A component uses one hook: `const open = useHeld(key, on)` holds `key` while `on` is true and returns whether anyone holds it (`on` itself outside an event). The keys in use are `poi:<stop id>` (someone has that stop's panel open; it is what every prefab receives as `active`, so in an event `active` means "in focus for anyone") and `ask:<stop id or decor>:<slot>` (someone is asked about that door's link). Use the shared map for what should stay as it was left (a switch), and a hold for what should fall back when nobody is there.
 
+### Standing on something
+
+In a scene visitors walk in, an object can ask whether this page's visitor stands on it: the SDK's `useStandingOn()`. The camera rig tells `src/physics/standing.js` the key of the object under the body's feet, every frame while the visitor walks, and the hook compares it with the key of the object that calls it. It answers for this page's visitor only. What the others stand on travels as a held key: a pressure plate calls `useHeld(key, useStandingOn())`, so the plate is down for everyone while anyone stands on it, and comes up when they step off or leave. No new message was needed.
+
+A visitor who is at a stop but not walking stands on nothing: in a walked scene a plate answers to feet, not to the stop.
+
 ### Conditions and locks
 
 A condition (`src/lib/condition.js`) is a test on both kinds of state at once: `{ shared: { key: value }, held: [key], not }`. The loader validates it, the scene checks read its keys, and the viewer binds it to the live state in `src/net/condition.js`: `isMet(cond)` answers now, `useCondition(cond)` re-renders when any shared value or hold changes. Three places use it:

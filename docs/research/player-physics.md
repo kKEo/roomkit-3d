@@ -204,10 +204,15 @@ Design choices worth remembering:
 - `src/scene/Avatars.jsx`: `avatarShape`, a person's height in a walked scene, feet `camera.walk.eye` under the eyes.
 - `tools/loadtest/bots.js --walk`. Measured, 100 bots: 13.7 kB/s per bot all flying, 9.7 kB/s all on foot.
 
-### Phase 5 — Standing on things
+### Phase 5 — Standing on things (done, 29 November 2026)
 **Done when:** the escape room's plates go down under feet, and stay down while both visitors stand on them.
-- `src/prefabs/sdkCore.js`: `useStandingOn`; `public/scenes/escape-room/prefabs/plate.js`; a human-sized variant
-  of the escape room as the walking example.
+- `src/physics/standing.js`: the key of the object under the visitor's feet, set by the camera rig.
+- `src/prefabs/sdkCore.js`: `useStandingOn()` and `useWalking()`; the SDK is 1.1.0.
+- `public/scenes/escape-room/prefabs/plate.js` holds its key while stood on in a walked scene, and while a visitor
+  is at its stop in a flown one.
+- **The escape room itself is walked in**, not a copy of it. Section 4 expected a human-sized variant, but the room
+  was built at human size already (1.4 × 2.4 m doorways, a 1.35 m console), and a copy would have doubled five
+  object types and eight stops.
 
 ### Phase 6 — A second engine, then pushable items (optional, own research first)
 **Done when:** Rapier passes `physicsContract` behind the seam, or the failures show what the interface lacks;

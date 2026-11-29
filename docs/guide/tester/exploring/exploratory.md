@@ -55,7 +55,7 @@ Open `?scene=walkabout`, a human-sized scene with `camera.walk`.
 | Reduced motion on, then `W` at a stop | no easing when you take over: the view is at eye height at once |
 | On a phone or tablet (or with touch emulation) | a stick at the bottom left and a jump button at the bottom right. Pushing the stick walks, all the way runs, releasing stops; a drag elsewhere looks around; the button jumps |
 | Throttle the page to a few frames a second and run at a wall | you still stop at the wall |
-| Any other scene, hold `W` | flying as before, and no stick on a touchscreen |
+| A scene without `camera.walk` (`?scene=loft`), hold `W` | flying as before, and no stick on a touchscreen |
 
 ## Several rooms
 
@@ -325,12 +325,14 @@ Needs `make server` next to `make dev`. Open `http://localhost:5180/?scene=escap
 | --- | --- |
 | The top bar | stops 4–8 are dimmed with ⊘ instead of their number; hovering one says "(locked)" |
 | Click a locked stop, press its number key, press `→` past the first door, open `#exit` in the address | the camera stays; a line under the top bar says what keeps it shut, for about 3 s |
-| Fly by hand (`W`) at the first vault door | the camera stops at the closed door as at a wall |
+| Walk (`W`) at the first vault door | you stop at the closed door as at a wall, at eye height |
 | Dial lock: click a dial, in either browser | it turns one step in both; at 6-8-3 the lock's shackle lifts and glows in both |
 | Switches: flip switches 1 and 3 | the lamps light in both browsers; the panel's hint goes and "All three lamps are lit" appears, in both |
-| With both solved | the first vault door folds open in both; stops 4–7 lose their ⊘; free fly passes through the doorway |
-| One browser at *Plate (west)* alone | that plate goes down in both browsers, nothing else happens |
-| The other browser at *Plate (east)* at the same time | both plates glow, and stay glowing after either visitor leaves |
+| With both solved | the first vault door folds open in both; stops 4–7 lose their ⊘; you can walk through the doorway |
+| One browser goes to *Plate (west)* and stays at the stop | the plate does not go down: being at the stop is not standing on it |
+| That browser holds `W` until it is on the plate | the view rises a little as you step on; the plate goes down in both browsers, nothing else happens |
+| It steps back off (`S`) | the plate comes up in both |
+| Both browsers stand on their plates at the same time | both plates glow, and stay glowing after either visitor steps off |
 | Glyph console: press a wrong glyph, then diamond, cone, sphere, box | the wrong press lights and clears; the right order lights all four and stays |
 | With plates and glyphs done | the second door opens; *Exit* opens; its panel says "You are out" |
 | On the exit, click the ring | a line says how many values were cleared; both browsers are back at the start: dials at 0, lamps off, doors shut, stops 4–8 locked |

@@ -22,6 +22,7 @@
     ]
   },
   "multiplayer": { "event": "escape-room" },
+  "camera": { "walk": { "eye": 1.6 } },
   "prefabs": {
     "comboLock": "prefabs/comboLock.js",
     "switchPanel": "prefabs/switchPanel.js",
