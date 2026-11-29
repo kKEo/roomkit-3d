@@ -31,6 +31,7 @@ Used in `objects` and in `scene.json` `decor`.
 | `scale` | number > 0 or `[x, y, z]` | `1` | also scales the auto-placed marker, but not the camera distance |
 | `props` | object | prefab defaults | validated with the prefab's schema: missing keys get their defaults, an array such as `controlDesk.screens` replaces the default list, and a wrong type or unknown key is a load error |
 | `actions` | `{ hotspot: Action }` | `{}` | makes parts of the object clickable; see [Actions and hotspots](actions.md) |
+| `solid` | `false` or a [condition](#locks-and-conditions) | by its type | whether a walking body is stopped by it. `false`: never. A condition: only while it holds, as `{ "shared": { "gate:open": true }, "not": true }` for a gate that opens. Left out: solid by its type's size (some types decide for themselves, as a vault door does) |
 
 ### Placing in words
 

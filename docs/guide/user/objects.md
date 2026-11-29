@@ -193,6 +193,20 @@ A stop can be locked until something has happened in the room: add `"lock"` to i
 
 `shared` names values that objects or clicks set (`"set"` and `"toggle"` actions, or puzzle objects), with the value each must have; `held` names things someone must be standing on at that moment. While the lock is shut the stop is dimmed in the top bar and a visitor who tries to go there reads your `message`. The `escape-room` example uses locks on stops and on two vault doors. The operator guide's [POI file reference](../operator/reference/poi-json.md#locks-and-conditions) has every detail.
 
+## Solid objects
+
+A scene can be set up for walking with `"camera": { "walk": { "eye": 1.6 } }` in `scene.json`. The viewer does not walk yet, but the checks already tell you whether such a scene can be walked round.
+
+In a walking scene every object is solid by its size. To change that for one object, give it `"solid"`:
+
+| You write | What it means |
+| --- | --- |
+| nothing | solid: a walker goes round it, or steps onto it when it is low |
+| `"solid": false` | never in the way, like a rug or a hanging banner |
+| `"solid": { "shared": { "gate:open": true }, "not": true }` | in the way until the shared value `gate:open` is true |
+
+`node tools/scene.js describe <scene>` lists, under "on foot", what is in the way, what is walked onto and what is passed under.
+
 ## Pictures and videos
 
 Put image and video files in the scene's `media/` folder and refer to them as `"media/name.jpg"`. Pictures are cropped to fill the frame without stretching. Videos play silently, on a loop. While a file is loading, or if it cannot be found, the screen shows the green rain instead. Zoomed into a video screen, visitors get a transport bar: pause and play, jump back to the start, 10 seconds back or forward, a scrubber, and the speed (¼×, ½×, 1×, 2×). `Space`, the arrow keys and `-`/`+` do the same.

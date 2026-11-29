@@ -177,11 +177,15 @@ Design choices worth remembering:
 - `test/physics.contract.js`, `test/physics.builtin.test.js`, `test/physics.test.js`.
 - `docs/guide/operator/internals/physics.md`.
 
-### Phase 2 — Solid objects in a scene
+### Phase 2 — Solid objects in a scene (done, 29 November 2026)
 **Done when:** `check` is clean on every shipped scene and names a doorway that is too narrow.
-- `src/config/schema.js`, `defaults.js`: `camera.walk` (`eye` and optional overrides); per object `solid`
-  (boolean or condition). `src/prefabs/registry.js`: optional `solids(props)`.
-- `src/lint/`: the three `WALK_*` checks; `describe.js`; `keys.js`. The escape room's doors get a `solid` condition.
+- `src/config/schema.js`, `defaults.js`: `camera.walk` (`engine`, `eye`, optional `speed`, `run`, `step`,
+  `jumpHeight`), off by default; per object `solid` (`false` or a condition).
+- `src/prefabs/registry.js`: optional `solids(props)`, boxes with an optional `while`. The escape room's vault door
+  declares one, so it is solid only until it opens and the whole room is reachable.
+- `src/lib/walkMap.js`: free floor, flood fill, nearest free spot.
+- `src/lint/walk.js`: `WALK_DOORWAY`, `WALK_START`, `WALK_CUT_OFF`, and the "on foot" part of `describe`.
+- No shipped scene sets `camera.walk` yet.
 
 ### Phase 3 — Walking in the viewer
 **Done when:** a visitor walks, runs, jumps onto a bench and is stopped by a locked doorway, by key and by touch.

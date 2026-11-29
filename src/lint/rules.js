@@ -8,6 +8,7 @@ import { PILLAR_HALF, wallBox, framing, objectBox, penetration, pillarPoly, poin
 import { checkBrief } from './expect.js';
 import { parseCatalog } from '../editor/catalog.js';
 import { locks } from './locks.js';
+import { walk } from './walk.js';
 
 /**
  * The scene checks behind `node tools/scene.js check`: everything a scene can get wrong that the loader does
@@ -66,6 +67,7 @@ export async function inspectFindings(built, { files = new Map(), exists = async
   objects({ scene, all, add });
   cameras({ scene, pois, all, files, add });
   locks({ scene, pois, all, add, sceneFile });
+  walk({ scene, pois, add, sceneFile });
   // what the brief expects is only worth evaluating on a scene that loads: a config error would fail half of it
   const brief = built.errors.length ? null : checkBrief(scene, pois, files.get('brief.json'));
   if (brief) out.push(...brief.findings);

@@ -15,6 +15,11 @@
  *              `front` is the side it faces, '+z' (default) or '-z'; `round` marks a disc-shaped footprint.
  *              Lines (cables, beams, captions) are left out. Scene checks and `at` placement use it; a prefab
  *              without one still renders, its geometry is just not checked.
+ * - solids:    optional, a function of the props giving what a walking body bumps into, when the one box of
+ *              `geometry` is too coarse or a part is solid only sometimes: `[{ min: [x,y,z], max: [x,y,z], while? }]`,
+ *              boxes in the same local space as `geometry`. `while` is a condition (src/lib/condition.js): the
+ *              box is solid only while it holds (a door that has not opened). An empty list: nothing is solid.
+ *              Without `solids`, the `geometry` box is what is solid (src/lib/solids.js).
  * - keys:      optional, a function of the props giving the shared state the type writes and holds:
  *              `{ writes?: string[], holds?: string[] }` (a combination lock writes "lock:open", a pressure plate
  *              holds "plate:west"). The scene checks hold locks and `when` conditions to it (src/lint/locks.js).
@@ -25,6 +30,7 @@
  * src/config/buildScene.js): `createRegistry(extra)` lays them over the built-ins, and every lookup
  * in the loader and the renderer goes through such a registry, never through `BUILTIN` directly.
  */
+import { conditionSchema } from '../lib/condition.js';
 import { pedestal } from './Pedestal.meta.js';
 import { pictureFrame } from './PictureFrame.meta.js';
 import { wardrobe } from './Wardrobe.meta.js';
@@ -50,6 +56,14 @@ function checkKeys(k) {
   const list = v => v == null || (Array.isArray(v) && v.every(s => typeof s === 'string' && s.length > 0));
   if (!k || typeof k !== 'object' || !list(k.writes) || !list(k.holds)) throw new Error('"keys" must return { writes?: [key], holds?: [key] } with non-empty strings');
   return { writes: k.writes ?? [], holds: k.holds ?? [] };
+}
+
+/** A prefab's `solids()` result: a list of local boxes, each with an optional `while` condition. */
+function checkSolids(list) {
+  const ok = Array.isArray(list) && list.every(b => b && typeof b === 'object' && vec3(b.min) && vec3(b.max) && b.min.every((v, i) => v <= b.max[i])
+    && (b.while == null || conditionSchema.safeParse(b.while).success));
+  if (!ok) throw new Error('"solids" must return [{ min: [x,y,z], max: [x,y,z], while?: condition }] with min ≤ max');
+  return list.map(b => ({ min: b.min, max: b.max, ...(b.while ? { while: b.while } : {}) }));
 }
 
 /** A prefab's `geometry()` result with the defaults filled in, or null when it has no solid body for these props. */
@@ -86,12 +100,15 @@ export function normalisePrefab(type, meta) {
   if (meta.geometry != null && typeof meta.geometry !== 'function') throw new Error('"geometry" must be a function of the props');
   const geometry = meta.geometry ? p => checkGeometry(meta.geometry(p)) : null;
   if (geometry) geometry(props);
+  if (meta.solids != null && typeof meta.solids !== 'function') throw new Error('"solids" must be a function of the props');
+  const solids = meta.solids ? p => checkSolids(meta.solids(p)) : null;
+  if (solids) solids(props);
   if (meta.keys != null && typeof meta.keys !== 'function') throw new Error('"keys" must be a function of the props');
   const keys = meta.keys ? p => checkKeys(meta.keys(p)) : () => ({ writes: [], holds: [] });
   keys(props);
   for (const k of ['title', 'blurb', 'requires']) if (meta[k] != null && (typeof meta[k] !== 'string' || !meta[k].trim())) throw new Error(`"${k}" must be a non-empty string`);
   if (meta.glyph != null && (typeof meta.glyph !== 'string' || ![1, 2].includes([...meta.glyph.trim()].length))) throw new Error('"glyph" must be one or two characters');
-  return { ...meta, media: meta.media ?? [], hotspots, props, geometry, keys };
+  return { ...meta, media: meta.media ?? [], hotspots, props, geometry, solids, keys };
 }
 
 /** The prefabs compiled into the app. */

@@ -120,6 +120,22 @@ A type that writes or holds shared keys says which in its meta, as a function of
 
 A puzzle writes its "solved" key once, when its condition first holds, and never takes it back, so the visitors may leave it; a `reset` action clears the keys for the next game. A click handler a type owns (not one a scene binds through `hotspots`) is a plain `onClick` on a part; check `e.delta < 8` so that dragging to look around does not press it.
 
+## What a walking body bumps into
+
+By default the one box of `geometry` is what stops a walking body. A type declares `solids` when that is too coarse, or when a part is solid only sometimes:
+
+```js
+// a door: in the way only until it opens
+solids: p => [{ min: [-p.width / 2, 0, -0.12], max: [p.width / 2, p.height, 0.12], while: { ...p.opens, not: !p.opens.not } }],
+```
+
+- Each entry is a box in the same local space as `geometry`: `{ min: [x, y, z], max: [x, y, z], while? }`.
+- `while` is a condition on the shared state, as a lock takes. The box is solid only while it holds.
+- An empty list means nothing is solid.
+- A scene can still overrule the type for one object with `"solid"` in the stop file.
+
+`node tools/scene.js prefabs <scene>` says when a type declares its own solids. The viewer does not walk yet; the scene checks use them when a scene sets `camera.walk`.
+
 ## The SDK
 
 `meta(sdk)` receives:

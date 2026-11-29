@@ -111,6 +111,7 @@ Colours accept anything `THREE.Color` parses (hex, `rgb()`, CSS names), except `
 | `start` | POI id, `{ position, target }` or `null` | `null` | where the page opens when the address has no `#poi`, instead of the overview: a POI id (must exist; the `cinema` example lands on its screen) or a fixed camera pose. A pose is flown to like the overview (no panel, no hash); `0` and the logo still go to `overview`. The editor's **Export…** writes the pose of the current view here |
 | `freeFly` | boolean | `true` | `false` switches free flight off: the fly keys, the drag that looks around, the touchpad pinch, the finger gestures and the fly hint do nothing; the mouse wheel only moves between stops, and so does a drag or a swipe left or right |
 | `collide` | boolean | `true` | a camera flown by hand slides along the walls, pillars, floor and ceiling instead of passing through them, once it is inside the room (it can still fly in from the overview); `false` lets it fly through them and out of the room |
+| `walk` | object or `null` | `null` | makes this a scene visitors walk in; see [Walking](#walking). The scene checks read it; the viewer does not walk yet |
 
 ## effects
 
@@ -133,3 +134,26 @@ Shown as a shared event, every visitor of the page sees the others and the same 
 | `event` | string or `null` | `null` | the event every visitor of this scene joins; `null` means the page is a plain viewer unless the address says `?event=` |
 
 `?event=<name>` and `?sync=<url>` in the address override both.
+
+## Walking
+
+`camera.walk` says that visitors walk in this scene: a body under gravity that walls and objects stop. Leave it out, or write `null`, for a scene that is only flown in.
+
+> The viewer does not walk yet. Today `camera.walk` is read by the scene checks and by `describe`, so a scene can be made ready: see the [walking checks](../../tester/running/scene-checks.md) and [Physics: a walking body](../internals/physics.md).
+
+```json
+"camera": { "walk": { "eye": 1.6 } }
+```
+
+| Key | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `engine` | `"builtin"` | `"builtin"` | what computes the body; there is one engine so far |
+| `eye` | metres | `1.6` | floor to eyes. The body, its step, its jump and its speeds keep their proportion to it |
+| `speed` | metres a second | 4 at `eye` 1.6 | walking |
+| `run` | metres a second | 1.75 × `speed` | running |
+| `step` | metres | 0.3 at `eye` 1.6 | the highest edge walked onto without a jump |
+| `jumpHeight` | metres | 0.84 at `eye` 1.6 | how high a jump lifts the feet |
+
+At `eye` 1.6 the body is 0.6 m across and 1.7 m tall. A scene built larger than life sets a taller eye: `"eye": 3.2` gives a body twice the size that walks twice as fast and jumps twice as high.
+
+What stops the body is every wall and pillar, a doorway until its `lock` opens, and every object by its type's size, unless the object says otherwise with [`solid`](poi-json.md#object).

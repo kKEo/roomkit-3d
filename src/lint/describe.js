@@ -5,6 +5,7 @@ import { framing, objectBox, penetration, sceneObjects } from './geometry.js';
 import { TYPE_INFO } from '../editor/types.js';
 import { placementText, facingText } from '../config/placement.js';
 import { describeCondition } from '../lib/condition.js';
+import { walkLines } from './walk.js';
 
 /**
  * A scene read back in words, from the built config alone: where every object stands relative to the walls and
@@ -57,6 +58,8 @@ function objectLine(e, others, wallList) {
   if (obj.facing != null) parts.push(`turned to face: ${facingText(obj.facing)}`);
   const actions = Object.entries(obj.actions);
   if (actions.length) parts.push(`click: ${actions.map(actionText).join(', ')}`);
+  if (obj.solid === false) parts.push('not solid to a walking body');
+  else if (obj.solid) parts.push(`solid to a walking body only while ${describeCondition(obj.solid)}`);
   return `${name(e)}: ${parts.join('; ')}`;
 }
 
@@ -103,6 +106,7 @@ export function describeScene(scene, pois, { brief = null } = {}) {
     out.push(...all.filter(e => e.owner === p.id).map(e => `  ${objectLine(e, all, wallList)}`));
     out.push(...cameraLines(p, scene, all));
   });
+  out.push(...walkLines(scene, pois));
   return out;
 }
 
@@ -135,6 +139,8 @@ export function describePrefabs(registry) {
     const keys = Object.keys(entry.props);
     out.push(`  props: ${keys.length ? keys.map(k => propText(k, props[k] ?? {}, entry.props[k])).join('; ') : 'none'}`);
     out.push(`  clickable parts: ${entry.hotspots(entry.props).join(', ') || 'none'}`);
+    const solids = entry.solids?.(entry.props);
+    if (solids) out.push(`  on foot: ${solids.length ? `${solids.length} solid box${solids.length > 1 ? 'es' : ''}${solids.some(b => b.while) ? ', solid only while a condition from its props holds' : ''}` : 'nothing solid'} (in place of its one box)`);
     const k = entry.keys?.(entry.props);
     if (k && (k.writes.length || k.holds.length)) out.push(`  shared state with default props: ${[k.writes.length && `writes ${k.writes.join(', ')}`, k.holds.length && `holds ${k.holds.join(', ')}`].filter(Boolean).join('; ')} (locks and \`when\` can wait for these)`);
   }

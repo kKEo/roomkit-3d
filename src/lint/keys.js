@@ -122,6 +122,7 @@ export const SECTIONS = {
     text: () => ['poi › lock, room › walls › openings › lock, and a block\'s "when" (without "message"): a condition on the shared state', ...lines(json(lockSchema)),
       '  a stop with a lock cannot be flown to until it holds; a doorway with one is solid to a flying camera; a block with "when" is hidden',
       '  what writes a key: a `set`/`toggle` action, or an object type whose meta `keys` names it (`node tools/scene.js prefabs`)',
+      '  an object\'s "solid" takes the same condition (without "message"): a walking body is stopped by it only while it holds',
       '  clear keys for a new game with the `reset` action (`keys actions`)'],
   },
   screen: {

@@ -69,7 +69,7 @@ export const lamp = {
 
 Then register it in `src/prefabs/registry.js`: import `lamp` and add it to `META`. `normalisePrefab` checks it (defaults validate, placement is finite, hotspots are names) and it becomes part of `BUILTIN`; every registry the loader builds includes the built-ins, so `lamp` is now a valid `type` and the "unknown type" error lists it. `make test` checks every built-in prefab the same way.
 
-A type that writes or holds shared keys declares them with `keys: props => ({ writes, holds })`, so the scene checks can hold locks and conditions to them; see [Shared state a type writes](scene-prefabs.md#shared-state-a-type-writes). The control desk declares its `switch.key`.
+A type that writes or holds shared keys declares them with `keys: props => ({ writes, holds })`, so the scene checks can hold locks and conditions to them; see [Shared state a type writes](scene-prefabs.md#shared-state-a-type-writes). The control desk declares its `switch.key`. A type whose one `geometry` box is too coarse for a walking body, or that is solid only sometimes, declares `solids`; see [What a walking body bumps into](scene-prefabs.md#what-a-walking-body-bumps-into).
 
 ## 3. Map the type to the component
 

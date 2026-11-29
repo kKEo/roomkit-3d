@@ -57,6 +57,17 @@ describe('normalisePrefab and registries', () => {
     expect(m.url).toBe('u');
   });
 
+  it('solids is optional, a function of the props giving boxes with an optional condition', () => {
+    expect(normalisePrefab('lamp', lamp).solids).toBe(null);
+    const parts = [{ min: [0, 0, 0], max: [1, 2, 1], extra: 1 }, { min: [1, 0, 0], max: [2, 2, 1], while: { shared: { open: true }, not: true } }];
+    const m = normalisePrefab('lamp', { ...lamp, solids: () => parts });
+    expect(m.solids(m.props)).toEqual([{ min: [0, 0, 0], max: [1, 2, 1] }, { min: [1, 0, 0], max: [2, 2, 1], while: { shared: { open: true }, not: true } }]);
+    expect(normalisePrefab('lamp', { ...lamp, solids: () => [] }).solids({})).toEqual([]);
+    expect(() => normalisePrefab('lamp', { ...lamp, solids: [] })).toThrow(/"solids" must be a function/);
+    expect(() => normalisePrefab('lamp', { ...lamp, solids: () => [{ min: [1, 0, 0], max: [0, 1, 1] }] })).toThrow(/"solids" must return/);
+    expect(() => normalisePrefab('lamp', { ...lamp, solids: () => [{ min: [0, 0, 0], max: [1, 1, 1], while: { shard: {} } }] })).toThrow(/"solids" must return/);
+  });
+
   it('keys is optional, a function of the props, and gets both lists', () => {
     expect(normalisePrefab('lamp', lamp).keys(lamp.schema.parse({}))).toEqual({ writes: [], holds: [] });
     const m = normalisePrefab('lamp', { ...lamp, keys: p => ({ writes: [`lamp:${p.height}`] }) });

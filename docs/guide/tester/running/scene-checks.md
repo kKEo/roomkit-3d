@@ -55,6 +55,9 @@ Unlike the loading screen, which stops at the first broken file, the check reads
 | `KEY_UNHELD` | warn | the same for a held key no object type's meta `keys.holds` names |
 | `LOCK_START` | warn | `camera.start` opens the page at a locked stop |
 | `LOCK_ALL` | warn | every stop is locked, so a visitor cannot start anywhere |
+| `WALK_DOORWAY` | warn | in a scene with `camera.walk`, a doorway is narrower than the walking body or lower than its head |
+| `WALK_START` | warn | in a scene with `camera.walk`, there is no free floor for the body where the page opens |
+| `WALK_CUT_OFF` | warn | in a scene with `camera.walk`, a stop cannot be walked to from where the page opens, even with every lock open, or has no free floor under its camera |
 | `CAM_FRAMING` | warn | from a POI's camera none of the POI's own objects fills 1% of the picture |
 | `THEME_CONTRAST` | warn | text would be hard to read: `text` on `background` or on `surface`, or `accentInk` on `accent`, under 4.5:1; `textDim` on `surface` or `accent` on `background` under 3:1 |
 | `EXPECT_FAILED` | error | the scene is not what its `brief.json` says; the message says what is true instead |

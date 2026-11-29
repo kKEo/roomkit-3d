@@ -7,7 +7,7 @@ import { SCENE_DEFAULTS } from './defaults.js';
 import { transformsDeclSchema } from '../data/feedSchema.js';
 import { CORNER_NAMES, SIDES } from './placement.js';
 import { unknownKeys } from './keyHelp.js';
-import { lockSchema } from '../lib/condition.js';
+import { conditionSchema, lockSchema } from '../lib/condition.js';
 
 /**
  * A strict object whose "unknown key" error names the key that was probably meant and lists the ones there are.
@@ -115,6 +115,8 @@ export function makeSchemas(registry = BUILTIN_REGISTRY) {
     scale: z.union([positive, scale3]).default(1).describe('a number or [x, y, z]'),
     props: z.record(z.string(), z.any()).default({}).describe('the type\'s settings, each with a default: see `node tools/scene.js prefabs`'),
     actions: z.record(z.string(), actionSchema).default({}).describe('what a click on a part does: { "<clickable part>": action }; see `keys actions`'),
+    solid: z.union([z.literal(false), conditionSchema], { error: 'false, or a condition: { shared: { key: value }, held: [key], not }' }).optional()
+      .describe('whether a walking body is stopped by it: false = never, a condition (see `keys lock`) = only while it holds; left out = solid by its type\'s size'),
   }).transform((raw, ctx) => {
     if (raw.at && (raw.position || raw.rotation)) ctx.addIssue({ code: 'custom', path: ['at'], message: 'give "at" or "position"/"rotation", not both' });
     if (raw.facing != null && raw.rotation) ctx.addIssue({ code: 'custom', path: ['facing'], message: 'give "facing" or "rotation", not both' });
@@ -229,6 +231,14 @@ export function makeSchemas(registry = BUILTIN_REGISTRY) {
       /** whether visitors may take the camera by hand (WASD / QE, a drag, a pinch) */
       freeFly: z.boolean().describe('whether visitors may fly the camera by hand'),
       collide: z.boolean().describe('whether walls, pillars and the ceiling stop a camera flown by hand once it is inside the room; false = it flies through them'),
+      walk: strict({
+        engine: z.enum(['builtin']).default('builtin').describe('what computes the body; "builtin" is the only one so far'),
+        eye: positive.default(1.6).describe('metres from the floor to the eyes; the body, its step, its jump and its speeds keep their proportion to it'),
+        speed: positive.optional().describe('walking, metres a second; default 4 at an eye height of 1.6'),
+        run: positive.optional().describe('running, metres a second; default 1.75 × speed'),
+        step: positive.optional().describe('the highest edge walked onto without a jump, metres; default 0.3 at an eye height of 1.6'),
+        jumpHeight: positive.optional().describe('how high a jump lifts the feet, metres; default 0.84 at an eye height of 1.6'),
+      }).nullable().describe('a scene visitors walk in: a body under gravity that walls and objects stop. null = no walking. The scene checks read it; the viewer does not walk yet'),
     }),
     effects: strict({
       ease: z.enum(EASE_NAMES).describe('the curve of flights between stops'),

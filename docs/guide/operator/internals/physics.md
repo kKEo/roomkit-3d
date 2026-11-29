@@ -2,7 +2,7 @@
 
 A visitor's body that walks on the floor, jumps and is stopped by walls and objects is computed behind one small interface, so the code that computes it can be replaced. This page describes that interface, the solids it is given, and the built-in engine.
 
-> The viewer does not use it yet: the camera still flies ([Navigation and the camera](camera.md)). What exists is the engine and its tests. The plan is in `docs/research/player-physics.md`.
+> The viewer does not use it yet: the camera still flies ([Navigation and the camera](camera.md)). What exists is the engine, its tests, the scene keys ([`camera.walk`](../reference/scene-json.md#walking), an object's `solid`) and the scene checks that read them. The plan is in `docs/research/player-physics.md`.
 
 ## The parts
 
@@ -11,6 +11,7 @@ A visitor's body that walks on the floor, jumps and is stopped by walls and obje
 | The seam | `src/physics/engine.js` | The contract, `walkSettings`, and `loadEngine` / `registerEngine` |
 | The built-in engine | `src/physics/builtin.js` | Plain JavaScript, no dependencies, runs in Node |
 | The solids | `src/lib/solids.js` | `sceneSolids(scene, pois)`: everything solid in a scene, in one form |
+| The walk map | `src/lib/walkMap.js` | Where a body can stand in a room and what it reaches on foot |
 | The contract tests | `test/physics.contract.js` | What every engine has to do, run once per engine |
 
 Nothing outside `src/physics/` may import an engine's module. Callers go through `loadEngine`.
@@ -38,7 +39,7 @@ world.step(body, { x: 0, z: -1, run: false, jump: false }, seconds); // once per
 | `pillar` | `room.pillars` | The 1.5 m base block, floor to ceiling |
 | `wall` | `room.walls` | One per solid piece; the piece over a doorway starts at the doorway's height |
 | `doorway` | a doorway with a `lock` | Has `while`: solid until the lock's condition holds |
-| `object` | every placed object whose type declares `geometry` | Also carries `key`, `type` and `name` |
+| `object` | every placed object whose type declares `geometry` | Also carries `key`, `type` and `name`. A type's `solids` take the place of its one box; an object with `"solid": false` is left out, and one with a condition carries it as `while` |
 
 The room's outline and ceiling are not in the list. A world takes them as `footprint` and `height`.
 
@@ -49,6 +50,19 @@ What a solid does to a body follows from its heights alone:
 | overlaps the body above its step height | is stopped and slides along it |
 | has its top within the step height | walks onto it |
 | starts above the head | passes under it |
+
+## The walk map
+
+`walkMap({ footprint, solids }, settings)` lays a grid over the floor, with cells two thirds of the body's radius, and marks each cell where a body can stand: clear of the outline and of every solid that would stop it. A solid with a condition counts as gone, so the map answers "with every lock open".
+
+| Call | Gives |
+| --- | --- |
+| `map.free(x, z)` | whether a body can stand there |
+| `map.nearestFree(x, z)` | that spot when it is free, else the middle of the nearest free cell |
+| `map.reach(x, z)` | everything that can be walked to from there: `{ area, has(x, z) }` |
+| `map.area` | square metres of floor to stand on |
+
+The scene checks use it to find a stop that cannot be walked to (`src/lint/walk.js`). The viewer will use `nearestFree` to put a visitor on the floor.
 
 ## Settings
 

@@ -17,6 +17,8 @@ export function meta({ z }) {
     glyph: '▮',
     hotspots: [],
     geometry: p => ({ min: [-p.width / 2, 0, -D / 2], max: [p.width / 2, p.height, D / 2], mount: 'floor' }),
+    // on foot the door is in the way only until it opens
+    solids: p => [{ min: [-p.width / 2, 0, -D / 2], max: [p.width / 2, p.height, D / 2], while: { ...p.opens, not: !p.opens.not } }],
     placement: p => ({ focus: [0, p.height / 2, 0], cameraDistance: 5, cameraHeight: 1.7, markerOffset: [0, p.height + 0.5, 0] }),
   };
 }

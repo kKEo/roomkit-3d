@@ -31,7 +31,11 @@ const scale3 = s => (Array.isArray(s) ? s : [s, s, s]);
 export function objectBox(obj, registry) {
   let g;
   try { g = registry.get(obj.type)?.geometry?.(obj.props); } catch { g = null; }
-  if (!g) return null;
+  return g ? placedBox(obj, g) : null;
+}
+
+/** A local box `{ min, max, mount?, front?, round? }` of an object, placed in the room: what `objectBox` returns. */
+export function placedBox(obj, g) {
   const m = objectMatrix(obj), s = scale3(obj.scale);
   const at = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(m); return [v.x, v.z]; };
   const centre = at((g.min[0] + g.max[0]) / 2, (g.min[2] + g.max[2]) / 2);
@@ -61,7 +65,8 @@ export const pillarPoly = ([x, z]) => [[x - PILLAR_HALF, z - PILLAR_HALF], [x + 
  * while it holds; without it the solid is always there. `kind` is 'pillar', 'wall', 'doorway' (a locked doorway,
  * solid until its lock opens) or 'object'. The room's outline and its ceiling are not in the list: a world takes
  * them as `footprint` and `height`. `scene.room` has its footprint filled in (`withFootprint`), as a built scene's has.
- * An object without geometry, or tilted so that its outline means nothing, is left out.
+ * An object without geometry, or tilted so that its outline means nothing, is left out. So is one whose `solid`
+ * is false; an object's `solid` condition, or a type's `solids` (src/prefabs/registry.js), says when it is there.
  */
 export function sceneSolids(scene, pois = []) {
   const room = scene.room, solids = [];
@@ -80,9 +85,27 @@ export function sceneSolids(scene, pois = []) {
     }
   }
   for (const e of sceneObjects({ decor: [], ...scene }, pois)) {
-    const box = objectBox(e.obj, scene.registry);
-    if (!box || box.tilted) continue;
-    solids.push({ kind: 'object', key: e.key, type: e.obj.type, name: e.obj.name, poly: box.poly, y0: box.y0, y1: box.y1 });
+    for (const part of objectSolids(e.obj, scene.registry)) solids.push({ kind: 'object', key: e.key, type: e.obj.type, name: e.obj.name, ...part });
   }
   return solids;
+}
+
+/**
+ * The solid parts of one placed object: `[{ poly, y0, y1, while? }]`. Its type's `solids` when it declares them,
+ * else its `geometry` box; nothing when the object says `"solid": false` or is tilted. An object's own `solid`
+ * condition takes the place of whatever its type says.
+ */
+export function objectSolids(obj, registry) {
+  if (obj.solid === false) return [];
+  const meta = registry.get(obj.type);
+  let local;
+  try { local = meta?.solids ? meta.solids(obj.props) : [meta?.geometry?.(obj.props)].filter(Boolean); } catch { local = []; }
+  const out = [];
+  for (const g of local) {
+    const box = placedBox(obj, g);
+    if (box.tilted) continue;
+    const cond = obj.solid ?? g.while;
+    out.push({ poly: box.poly, y0: box.y0, y1: box.y1, ...(cond ? { while: cond } : {}) });
+  }
+  return out;
 }
