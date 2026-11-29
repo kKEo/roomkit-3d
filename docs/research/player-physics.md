@@ -1,0 +1,220 @@
+# Player physics for Scene Rooms: research and implementation plan
+
+## Context
+
+Nobody walks in a room today; the camera flies. Flights between stops follow a curve (`src/lib/flight.js`) and
+ignore collision. Flying by hand (`steer` in `src/scene/CameraRig.jsx`) moves a 0.3 m ball that slides along the
+room's outline, pillars, interior walls and locked doorways (`src/lib/collide.js`), with no gravity, no eye height
+and no body; W moves along the gaze, Q and E move up and down. Furniture is never solid: every object type declares
+a box (`geometry` in its meta, `src/prefabs/registry.js`), but only the scene checks read it
+(`objectBox`, `src/lint/geometry.js`). A room has one flat floor at `y = 0` and one ceiling. Avatars
+(`src/scene/Avatars.jsx`) hang 0.87 m below the remote camera and float. "Standing on" a pressure plate means
+"has that stop's panel open" (`useHeld('poi:<id>')` in `src/scene/Experience.jsx`), and moving by hand lets go of it.
+
+Goal: **a body for each visitor** that walks on the floor under gravity, jumps, and is stopped by walls and
+objects, and that the other visitors see doing so. Pushable items are looked at, and left for a later stage.
+
+Method (29 November 2026): package sizes measured from npm; a throwaway prototype of the walker run in Node against
+the seven shipped scenes. Every number below without a source link comes from that prototype.
+
+## Research summary
+
+### 1. Engine or own code
+
+| Option | Verdict |
+| --- | --- |
+| **A kinematic controller in plain JS, in `src/lib/`** | **Use now.** A few kB. The world is one floor plus convex boxes, all known as data. The prototype is 120 lines, costs 1.36 µs a step in the largest scene, and is tested in Node like `collide.js`. |
+| Rapier (`@dimforge/rapier3d` 0.21.0) | Not for walking. The WebAssembly file is 1,169 kB gzipped (3.08 MB raw) against 531 kB for the viewer's two main chunks. Its character controller (autostep, snap to ground) is what we need, but it brings a rigid-body world we would not use. **Keep for pushable items**, loaded only by scenes that have them. |
+| cannon-es 0.20.0 | No. 75 kB gzipped, but no release since August 2022 and no character controller. |
+| three-mesh-bvh 0.10.0 | No. 64 kB gzipped; it answers collision against triangle meshes, and nothing in a room is known only as a mesh. |
+| Jolt (`jolt-physics` 1.1.2) | No. A second WebAssembly engine with no advantage over Rapier here. |
+
+Rapier's standard build gives identical results only on one machine; a slower build is needed for identical results
+everywhere. That does not matter for walking (each page moves only its own visitor) and does for shared items.
+
+### 2. The controller
+
+The body is an upright cylinder with its position at the feet. One fixed step:
+
+1. Ease the horizontal velocity towards the wished direction times the speed (fast on the ground, slow in the air).
+2. A jump sets the upward speed when grounded; gravity pulls when not.
+3. Move horizontally, then push the body out of the outline and of every solid whose height range overlaps the body
+   above the step height. Up to four passes, as `collide()` does.
+4. Find the ground: the highest top under the feet that is no more than the step height above them, else the floor.
+   Land on it, stay snapped to it when walking off a low edge, or keep falling. A head that meets the ceiling or the
+   underside of a solid stops rising.
+
+Prototype settings and results (walk 4 m/s, run 7 m/s, gravity 18 m/s², jump 5.5 m/s, step 0.3 m, body 0.3 × 1.7 m):
+
+| Check | Result |
+| --- | --- |
+| Drop from 3 m | lands after 0.58 s, as free fall predicts |
+| Run into the wall at x = 12 | stops at 11.700; a diagonal run slides |
+| 1.4 m doorway | passes up to 0.5 m off centre; stopped when locked |
+| Jump | apex 0.82 m, 0.60 s; 4.2 m when running; head stops at a 2.4 m lintel |
+| Onto furniture | benches at 0.50, 0.55, 0.70 m: yes; armchair 0.90 m and console 1.35 m: no |
+| Step-up | 0.30 m walked onto, 0.35 m blocks; walking off returns to the floor without falling |
+| What it stands on | crossing a plate reports the plate from 0.49 s to 0.92 s only |
+| Cost | 1.36 µs a step (cinema, 25 solids); 21 µs with 1,000 solids and no grid |
+
+**The step must be fixed.** With one step per frame, a 0.2 m wall is passed at 10 m/s with 50 ms frames, and at
+7 m/s with 100 ms frames. With fixed 1/120 s steps it holds in every case tried, up to 250 ms frames. (`collide()`
+is safe today for the same reason: it cuts each move into pieces shorter than half the radius.) The picture blends
+between the last two steps ([Fix Your Timestep](https://gafferongames.com/post/fix_your_timestep/)).
+
+### 3. What is solid
+
+Whether a box blocks follows from its height alone: it blocks when it overlaps the body above the step height, is
+stood on when its top is within the step height, and is passed under when it starts above the head. Wall-mounted
+and hanging objects need no rule of their own; the cinema's projector and every picture frame are walked under.
+
+Two findings from the shipped scenes:
+
+- **A door object blocks its own doorway.** With every lock open, 33.4 % of the escape room's floor is reachable on
+  foot, because the vault door's box stays in the doorway after it opens. Without the door boxes it is 100 %.
+  An object needs to say when it is solid: `"solid": false`, or a condition (`src/lib/condition.js`) as locks use.
+- **The boxes are loose.** A desk is one box with its chair; a picture frame's box reaches 1.9 m into the room.
+  Good enough to start. Later a meta may declare `solids(props)`, a list of finer boxes, used in place of `geometry`.
+
+In the other six scenes 99.9 to 100 % of the standable floor is reachable, and all 31 stops have free floor under
+their camera. The pillar's collider is its 1.5 m base block, wider than the drawn column; unchanged.
+
+### 4. The scenes are larger than a person
+
+Stop cameras stand 2.9 to 5.0 m high in the cinema (median 3.6 m) and about 3 m in loft, gallery and neo-room.
+A desk is 2.19 m tall, a door 4.45 m, the doorways in `flat` 2.6 × 4.4 m. A body with eyes at 1.6 m looks up at a desk.
+
+So the eye height belongs to the scene: `camera.walk.eye`, with the body height, radius, step, jump and speeds
+derived from it in proportion unless written out. Scenes built for walking use human sizes; the shipped ones set a
+taller body or keep flying.
+
+### 5. How walking fits beside flights and flying
+
+| Option | Verdict |
+| --- | --- |
+| **A third way to move, chosen per scene** (`camera.walk`) | **Use now.** Flights between stops stay as they are, intents included. Taking over by hand starts walking where free fly starts today. |
+| Replace free fly everywhere | No. The shipped scenes are built for flying, and the editor and `shots` need it. |
+| Walk between stops too | No. Flights are what makes a tour, and peers replay them from one message. |
+
+- **Taking over.** The body starts under the camera, on the nearest free floor, and the eye eases down to eye height
+  over about 0.3 s (at once with reduced motion). The inside/outside rule of `collide()` stays: outside the room
+  nothing holds the camera.
+- **Arriving.** Choosing a stop leaves walking, as it leaves flying today.
+- **Keys.** W A S D on the floor plane (yaw only), Shift runs, Space jumps. Space is the zoom key today
+  (`src/ui/useInput.js`), so while walking the zoom moves to Enter and the click. Q and E do nothing on foot.
+- **Touch.** There is no on-screen movement control today. Walking needs a stick (left thumb) and a jump button;
+  drag keeps looking.
+- **Reduced motion.** No head bob and no landing dip; the eye follows the body without easing.
+
+### 6. Other visitors
+
+Each page simulates its own visitor and the server stays a relay that knows no geometry, as decided in
+`realtime-sync.md`: "the server never corrects the local camera".
+
+- **Poses.** Walking streams the eye pose on the existing channel (11 bytes, up to 15 Hz, not sent while still).
+  A 0.6 s jump gives about nine samples; drawn 150 ms in the past it reads as a jump.
+- **A `walk` intent kind**, with the eye height, so peers draw the avatar standing: body from the eye down to the
+  feet. This is a protocol change: `intentSchema` and `PROTOCOL_VERSION` in `src/net/protocol.js`.
+- **Traffic.** The budget was sized for the worst case, everyone moving: about 13 kB/s down per visitor and
+  1.3 MB/s out of the server for 100. Walking makes that case common, not larger. `make bots` already measures it.
+- **Visitors do not collide.** Each page sees the others 150 ms late, so two pages would disagree on who pushed
+  whom. Bodies pass through each other; a soft push apart can be tried later.
+- **Trust.** A changed page can still fly through walls. The docs already call puzzles "games among friends".
+
+### 7. Standing on things
+
+The controller knows what the feet rest on. The scene SDK gets `useStandingOn(box)`: true while this visitor's
+body is on that box. A plate then calls `useHeld(key, useStandingOn(...))`, so the existing held keys carry it to
+everyone with no new message. This also mends today's gap, where moving by hand releases a plate.
+
+### 8. Pushable and throwable items
+
+They need a rigid-body solver and one owner per item at a time, whose page computes it and streams it; the leases
+on shared values (`grabShared`, `src/net/shared.js`) are that owner
+([Networked Physics in VR](https://gafferongames.com/post/networked_physics_in_virtual_reality/)). This is where
+Rapier earns its download. It is a separate project with its own spike: item transforms on the pose channel,
+hand-over of ownership on contact, and the per-event traffic.
+
+### 9. Scene checks and tools
+
+- `WALK_DOORWAY`: a doorway narrower or lower than the body.
+- `WALK_CUT_OFF`: a stop whose floor cannot be reached on foot from the start with every lock open (a flood fill
+  over a 0.2 m grid, as the prototype did).
+- `WALK_START`: no free floor under the start.
+- `describe` says which objects block, which are stood on and which are passed under.
+
+Design choices worth remembering:
+
+- **Rules, not forces.** The body is moved by the game's rules and pushed out of overlaps. No masses, no friction.
+- **Convex boxes, not meshes.** Colliders come from the config, so Node, the checks and the viewer agree.
+- **A cylinder, not a capsule.** On a flat floor with upright boxes the round ends add nothing.
+- **No stairs or ramps.** A room has one floor. Low boxes and the step height already allow raised platforms.
+- **No server physics.** It would mean shipping scene loading to a server that today carries two source files.
+
+## Implementation plan (phases)
+
+### Phase 1 — The walker, pure
+**Done when:** the prototype's table above passes as unit tests in Node.
+- `src/lib/walk.js`: `walkWorld(room, solids)`, `stepWalk`, `advance` (fixed steps, leftover time kept), defaults
+  scaled from an eye height. Reuses `roomColliders`' sources (`wallPieces`, `interiorWalls`, `edges`).
+- `src/lib/solids.js`: the runtime part of `objectBox` moved out of `src/lint/geometry.js`, which re-exports it.
+- `test/walk.test.js`.
+
+### Phase 2 — Solid objects in a scene
+**Done when:** `check` is clean on every shipped scene and names a doorway that is too narrow.
+- `src/config/schema.js`, `defaults.js`: `camera.walk` (`eye` and optional overrides); per object `solid`
+  (boolean or condition). `src/prefabs/registry.js`: optional `solids(props)`.
+- `src/lint/`: the three `WALK_*` checks; `describe.js`; `keys.js`. The escape room's doors get a `solid` condition.
+
+### Phase 3 — Walking in the viewer
+**Done when:** a visitor walks, runs, jumps onto a bench and is stopped by a locked doorway, by key and by touch.
+- `src/scene/CameraRig.jsx`: a walking branch beside `steer`, blending between steps; `src/state/store.js`: `walk`.
+- `src/ui/useInput.js`: keys; `src/ui/`: the touch stick and jump button; hints in `defaults.js`.
+
+### Phase 4 — Other visitors
+**Done when:** two browsers see each other walk and jump with feet on the floor, and `make bots` stays in budget.
+- `src/net/protocol.js` (`walk` intent, version), `src/net/client.js`, `server/room.js`, `src/scene/Avatars.jsx`.
+- `tools/loadtest/bots.js`: a walking mode.
+
+### Phase 5 — Standing on things
+**Done when:** the escape room's plates go down under feet, and stay down while both visitors stand on them.
+- `src/prefabs/sdkCore.js`: `useStandingOn`; `public/scenes/escape-room/prefabs/plate.js`; a human-sized variant
+  of the escape room as the walking example.
+
+### Phase 6 — Pushable items (optional, own research first)
+**Done when:** a spike shows a crate pushed by one visitor and seen by another, with its traffic measured.
+
+Each phase ships with its tests and its pages in `docs/guide/` (camera internals, scene reference, getting around,
+exploratory rows), as `AGENTS.md` requires.
+
+## Open decisions
+
+| Decision | Recommended |
+| --- | --- |
+| Is walking a mode per scene, beside flying? | Yes: `camera.walk`, off by default |
+| The shipped scenes: taller body, rebuilt at human size, or left flying? | Left flying; one new human-sized scene |
+| Do visitors collide with each other? | No |
+| Where does zoom go while Space jumps? | Enter and click |
+| Pushable items | Later, after their own spike |
+| Gravity and jump feel (18 m/s², 0.82 m) | Start there; tune in Phase 3 |
+
+## Verification
+
+1. `make check` passes after every phase; `test/walk.test.js` holds the numbers of section 2.
+2. `node tools/scene.js check` is clean on every shipped scene; a scene with a 0.5 m doorway reports `WALK_DOORWAY`.
+3. In the browser: walk the escape room start to finish on foot; no wall, locked doorway or desk can be passed;
+   a 10 fps throttle changes nothing.
+4. Two browsers: each sees the other's feet on the floor and a jump; both plates latch only with both standing.
+5. `make bots` with 100 walkers: server egress at or under 2 MB/s, p95 echo under 150 ms.
+
+## Sources
+
+- Rapier: [character controller](https://rapier.rs/docs/user_guides/javascript/character_controller),
+  [determinism](https://rapier.rs/docs/user_guides/javascript/determinism); sizes from the npm packages
+  `@dimforge/rapier3d` 0.21.0, `cannon-es` 0.20.0, `three-mesh-bvh` 0.10.0, `jolt-physics` 1.1.2
+- Glenn Fiedler: [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/),
+  [Networked Physics in Virtual Reality](https://gafferongames.com/post/networked_physics_in_virtual_reality/)
+- [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh), its player-movement demo
+- [networked-aframe](https://github.com/networked-aframe/networked-aframe), ownership of shared entities
+- This repository: `docs/research/realtime-sync.md`; the walking prototype's results are published in the articles
+  of 29 November 2026 under `docs/guide/articles/`

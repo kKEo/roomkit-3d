@@ -1,0 +1,20 @@
+# Read by mdBook (make docs); GitBook ignores this file and reads .gitbook.yaml.
+[book]
+title = "Scene Rooms articles"
+description = "Dated articles about Scene Rooms, newest first."
+language = "en"
+src = "."
+
+[build]
+build-dir = "../../../site/articles"
+# A typo in SUMMARY.md fails the build instead of creating an empty page.
+create-missing = false
+
+[output.html]
+site-url = "/roomkit-3d/articles/"
+git-repository-url = "https://github.com/kKEo/roomkit-3d"
+# Adds a Home icon to the menu bar that links back to the landing page.
+additional-js = ["home-button.js"]
+
+[output.html.search]
+enable = true

@@ -24,6 +24,18 @@
   .card ul { margin: 0; padding-left: 1.1em; font-size: 14px }
   footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px }
   footer a { color: var(--accent) }
+  /* articles index */
+  .articles { margin-top: 44px; }
+  .articles h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  .articles ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line, #ddd); }
+  .articles li { display: grid; grid-template-columns: 7.5em 1fr; gap: 2px 16px; padding: 12px 0; border-bottom: 1px solid var(--line, #ddd); }
+  .articles time { color: var(--muted, #666); font-size: .9rem; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .articles a { color: var(--accent, #2f5d8a); }
+  .articles li a { font-weight: 600; text-decoration: none; }
+  .articles li a:hover, .articles li a:focus-visible { text-decoration: underline; }
+  .articles li p { grid-column: 2; margin: 0; color: var(--muted, #666); font-size: .95rem; }
+  .articles .more { margin: 12px 0 0; font-size: .95rem; }
+  @media (max-width: 520px) { .articles li { grid-template-columns: 1fr; } .articles li p { grid-column: 1; } }
 </style>
 </head>
 <body>
@@ -50,6 +62,18 @@
       <ul><li>Running the build and config checks</li><li>Merge gates and the pull-request checklist</li><li>Exploratory test sessions</li></ul>
     </a>
   </div>
+  <!-- articles:start -->
+  <!-- Generated from the article files by add_article.py. Do not edit: change an article, then run it with --sync. -->
+  <section class="articles" aria-labelledby="articles-title">
+    <h2 id="articles-title">Articles</h2>
+    <ul>
+      <li><time datetime="2026-11-29">29 Nov 2026</time> <a href="articles/2026-11-29-player-physics-3-plan.html">Player physics, part 3: the plan for walking, jumping and solid objects</a><p>The research ends with a design note that recommends a small walking body written for RoomKit, switched on per scene, with objects made solid from the boxes they already declare. It splits the work into six phases and…</p></li>
+      <li><time datetime="2026-11-29">29 Nov 2026</time> <a href="articles/2026-11-29-player-physics-2-prototype.html">Player physics, part 2: a prototype walker passes on the shipped scenes</a><p>A 120-line prototype of a walking body, run in Node against the seven shipped scenes, walks, jumps, steps up and stops at walls, and costs about a microsecond per step. It also found two things that have to change…</p></li>
+      <li><time datetime="2026-11-29">29 Nov 2026</time> <a href="articles/2026-11-29-player-physics-1-engines.html">Player physics, part 1: a physics engine would add 1.2 MB to the download</a><p>Giving visitors a body that walks, jumps and bumps into furniture does not need a physics engine. The first phase of the research compared the engines on offer with what the rooms need, and the most capable one would…</p></li>
+    </ul>
+    <p class="more"><a href="articles/">All articles</a></p>
+  </section>
+  <!-- articles:end -->
   <footer>Source: the <code>webapp</code> repository (Scene Rooms). Licence: not chosen yet.</footer>
 </main>
 </body>

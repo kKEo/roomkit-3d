@@ -1,7 +1,7 @@
 # Scene Rooms — build and serve the app and its documentation.
 # Run `make` (or `make help`) for the list of targets.
 
-BOOKS     := user operator tester
+BOOKS     := user operator tester articles
 GUIDE     := docs/guide
 SITE      := site
 BOOK      ?= user

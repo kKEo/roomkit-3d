@@ -1,0 +1,9 @@
+# Articles
+
+Dated articles about Scene Rooms: announcements, explanations and write-ups, newest first. Each one describes things as they were on its date; the guides say what is true now.
+
+<!-- articles:start -->
+- **2026-11-29** [Player physics, part 3: the plan for walking, jumping and solid objects](2026-11-29-player-physics-3-plan.md): The research ends with a design note that recommends a small walking body written for RoomKit, switched on per scene, with objects made solid from the boxes they already declare. It splits the work into six phases and…
+- **2026-11-29** [Player physics, part 2: a prototype walker passes on the shipped scenes](2026-11-29-player-physics-2-prototype.md): A 120-line prototype of a walking body, run in Node against the seven shipped scenes, walks, jumps, steps up and stops at walls, and costs about a microsecond per step. It also found two things that have to change…
+- **2026-11-29** [Player physics, part 1: a physics engine would add 1.2 MB to the download](2026-11-29-player-physics-1-engines.md): Giving visitors a body that walks, jumps and bumps into furniture does not need a physics engine. The first phase of the research compared the engines on offer with what the rooms need, and the most capable one would…
+<!-- articles:end -->
