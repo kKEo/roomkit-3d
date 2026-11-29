@@ -23,6 +23,7 @@ A hotspot with an action shows a hand cursor and a glowing outline on hover, and
 | `togglePanel` | — | hides or shows the content panel (the `H` key) |
 | `set` | `key`, `value` (any JSON) | writes a shared key: in an event everyone sees the value, outside one only this page ([Shared events](../internals/multiplayer.md)). Prefabs read keys with `useShared` |
 | `toggle` | `key`, `initial` (default `false`) | flips a boolean shared key; `initial` is what it counts as before anyone set it |
+| `reset` | `keys`, `prefixes` (lists of strings; give at least one) | clears shared keys for everyone, for a new game: each key in `keys` and every key that starts with one of `prefixes`. A cleared key reads as its `initial` again, as if nobody had set it (a key set to `null` counts as unset). What visitors hold open is left alone; it goes with them |
 | `emit` | `name`, `detail` (any JSON) | dispatches `new CustomEvent("scene-rooms:<name>", { detail })` on `window`, with the current POI id added to `detail`; for a page that embeds the viewer |
 
 The built-in interactions use the same actions: a marker click and the terminal's `goto` command dispatch `goTo`; a screen click zooms (`zoomTo` in the store), which also makes the screen's POI the current one.

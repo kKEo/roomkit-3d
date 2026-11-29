@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { findScreenIn } from '../scene/screenState.js';
-import { setShared, toggleShared } from '../net/shared.js';
+import { setShared, toggleShared, clearShared } from '../net/shared.js';
 
 /**
  * Actions a scene can bind to a prefab hotspot (`objects[].actions`). No React here.
@@ -53,12 +53,27 @@ export const ACTIONS = {
     schema: z.strictObject({ type: z.literal('toggle'), key: z.string().min(1).max(200), initial: z.boolean().default(false) }).describe('flip a shared true/false value'),
     run: a => toggleShared(a.key, a.initial),
   },
+  /**
+   * Clear shared keys for everyone, for a fresh game: each of `keys`, and every key that starts with one of
+   * `prefixes`; a cleared key reads as its `initial` again, as if nobody had set it. Nothing held is touched:
+   * what visitors hold goes with them.
+   */
+  reset: {
+    schema: z.strictObject({
+      type: z.literal('reset'),
+      keys: z.array(z.string().min(1).max(200)).default([]),
+      prefixes: z.array(z.string().min(1).max(200)).default([]),
+    }).refine(a => a.keys.length || a.prefixes.length, 'give keys, prefixes, or both').describe('clear shared values for everyone, a fresh game: the keys given and every key starting with one of the prefixes'),
+    run: (a, st) => { const n = clearShared(a.keys, a.prefixes); st.notify?.(fmtN(st.scene?.ui?.resetDone, n)); },
+  },
   /** Dispatch a DOM `CustomEvent` named `scene-rooms:<name>` on `window`, for a page that embeds the viewer. */
   emit: {
     schema: z.strictObject({ type: z.literal('emit'), name: z.string().min(1), detail: z.any().optional() }).describe('send a DOM event scene-rooms:<name> to a page that embeds the viewer'),
     run: (a, st) => window.dispatchEvent(new CustomEvent(`scene-rooms:${a.name}`, { detail: { ...(a.detail ?? {}), poi: st.current } })),
   },
 };
+
+const fmtN = (text, n) => (text ? String(text).replace('{n}', n) : null);
 
 /** Follow an `openUrl` action right away. */
 export function openLink(a) {

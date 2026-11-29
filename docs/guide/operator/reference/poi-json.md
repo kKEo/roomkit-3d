@@ -13,6 +13,7 @@ This page lists every key of a point-of-interest file (`poi/*.json`). Coordinate
 | `objects` | object[] (at least 1) | yes | see below |
 | `camera` | `{ position: [x,y,z], target: [x,y,z] }` | no | default: auto-placed from `objects[0]`, and pulled back inside the room if that would put it behind a wall |
 | `marker` | `{ position: [x,y,z] }` | no | default: auto-placed from `objects[0]` |
+| `lock` | a condition, plus `message` | no | the stop stays shut until the condition holds: a flight there, its number key, its top-bar entry and its `#hash` say `message` (default `ui.locked`) instead of going. See [Locks and conditions](#locks-and-conditions) |
 | `content` | `{ markdown: path }` or `{ blocks: Block[] }` | yes | |
 
 ## Object
@@ -136,6 +137,27 @@ Inside `content.blocks`:
 | `timeline` | `data: [{ title, text }]`, and/or `feed` | vertical timeline |
 | `form` | `data: { fields: [{ name, label, type? = "text" \| "email" \| "textarea", autocomplete?, required?, rows? }], submit?, action? }` | form; with `action` it POSTs the fields as JSON (no cookies; the origin must pass `VITE_DATA_ORIGINS`) and shows `ui.formSent` / `ui.formFailed`; without it shows `ui.formPrototype`. `autocomplete` takes contact-detail tokens only (`AUTOCOMPLETE` in `src/ui/blocks/schema.js`): never cards or passwords |
 
+Every block also takes `when`, a condition ([below](#locks-and-conditions)): the block is drawn only while it holds, and appears or goes for everyone in the event the moment it changes. A hint shown until a puzzle is solved is `"when": { "shared": { "lamps:solved": true }, "not": true }`.
+
 A `{ markdown: path }` content is turned into a single `markdown` block at load time. Blocks in `content.blocks` are validated at load time (`src/ui/blocks/schema.js`); fenced blocks inside Markdown are validated when the panel renders.
 
 `stats`, `cards`, `list` and `timeline` take a `feed` (a URL, or `{ url, refresh, stream, transform }`) to load their `data` live; a `data` given too is shown until the first answer. In Markdown, write the fence body as an object: ```` ```stats ```` then `{ "feed": "data/kpi.json", "data": [...] }`. See [Live data](../extending/live-data.md).
+
+## Locks and conditions
+
+A condition reads the state a shared event holds ([Shared events](../internals/multiplayer.md#shared-state)): the shared values that `set`, `toggle` and objects write, and the keys visitors hold open. It is what a stop's `lock`, a doorway's `lock` (`room.walls[].openings[].lock` in [scene.json](scene-json.md#roomwalls)) and a block's `when` wait for. `node tools/scene.js keys lock` prints these keys.
+
+```json
+"lock": { "shared": { "lock:open": true, "lamps:solved": true }, "held": ["plate:west"], "message": "The vault door is still sealed." }
+```
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `shared` | `{ key: value }` | every key must have that value, compared as JSON; a key nobody set counts as `null` |
+| `held` | `[key]` | every key must be held at once, each by some visitor (a pressure plate, a wardrobe's doors) |
+| `not` | boolean | the answer turned round: met while the rest is not |
+| `message` | string | a lock only: what a visitor is told while it is shut; default `ui.locked` |
+
+Outside an event the condition reads the page's own values, so a locked stop behaves the same in a plain viewer. The checks hold every key a condition reads to something in the scene that writes or holds it: a `set` or `toggle` action, or an object whose type declares the key in its meta's `keys` (`KEY_UNWRITTEN`, `KEY_UNHELD`; see the tester guide's scene checks). A stop inside a room behind a locked doorway needs a `lock` of its own: flights between stops go through doorways whether they are locked or not, and only stops the visitor may reach are flown to.
+
+The `reset` action ([Actions](actions.md)) clears shared keys for a new game. The `escape-room` example scene uses all of this: three rooms, two locked vault doors, four puzzles.

@@ -14,6 +14,9 @@ This page lists every word of the interface a scene can replace through `scene.j
 | `kicker` | `{n} of {total}` | above the panel title; `{n}` and `{total}` are zero-padded |
 | `hint` | `[←][→] or mouse wheel — move, [1]–[{keys}] areas, [0] whole room, [Space] look closer, click a marker in the room, drag to look around, [W][A][S][D] fly` | bottom hint; `[x]` renders as a key cap; `{total}` is the POI count and `{keys}` the highest number key (at most 9) |
 | `goTo` | `Go to {label}` | accessible name of marker labels |
+| `locked` | `Locked: solve what keeps it shut first` | the line shown when a visitor tries to go to a stop whose `lock` is shut, unless the lock has a `message` |
+| `lockedTitle` | `{label} (locked)` | tooltip and accessible name of a locked stop in the top bar |
+| `resetDone` | `A fresh start: {n} values cleared` | the line shown after a `reset` action |
 | `home` | `view the whole room (0)` | accessible name of the logo, after the brand |
 | `navLabel` | `Areas of the room` | accessible name of the top navigation |
 | `hidePanel` / `showPanel` | `Hide content panel (H)` / `Show content panel (H)` | panel button |

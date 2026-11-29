@@ -179,8 +179,19 @@ What a click can do:
 | open a link | `{ "type": "openUrl", "url": "https://example.com" }` | in a new tab (add `"newTab": false` to leave the page). Add `"label": "Gallery"` to name the place and `"confirm": true` to ask before going; a door shows the label on its wing and swings ajar while the question is open (in a shared event, for everyone) |
 | hide or show the panel | `{ "type": "togglePanel" }` | the same as the `H` key |
 | step up to a screen | `{ "type": "zoom", "screen": "scr2" }` | zooms into that screen of the current stop |
+| start a game again | `{ "type": "reset", "prefixes": ["lock:", "lamps:"] }` | clears what the puzzles remember (every value whose name starts that way), for everyone in the room |
 
 A misspelt part name is reported on the loading screen together with the names the object has. The `loft` example scene uses actions on its picture frames and its door.
+
+## Locked stops and doorways
+
+A stop can be locked until something has happened in the room: add `"lock"` to its file, with what must be true. A doorway in an interior wall takes the same `"lock"`, and then nobody can fly through it until it opens.
+
+```json
+"lock": { "shared": { "lock:open": true }, "message": "The vault is still sealed: open the dial lock first." }
+```
+
+`shared` names values that objects or clicks set (`"set"` and `"toggle"` actions, or puzzle objects), with the value each must have; `held` names things someone must be standing on at that moment. While the lock is shut the stop is dimmed in the top bar and a visitor who tries to go there reads your `message`. The `escape-room` example uses locks on stops and on two vault doors. The operator guide's [POI file reference](../operator/reference/poi-json.md#locks-and-conditions) has every detail.
 
 ## Pictures and videos
 

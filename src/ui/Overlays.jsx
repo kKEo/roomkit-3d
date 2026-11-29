@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore, runtime } from '../state/store.js';
 import { SCENE_DEFAULTS } from '../config/defaults.js';
 import { fmt } from '../lib/text.js';
@@ -26,6 +26,19 @@ export function Hint() {
       {parts.map((p, i) => (/^\[.+\]$/.test(p) ? <kbd key={i}>{p.slice(1, -1)}</kbd> : p))}
     </div>
   );
+}
+
+/** A short line for a few seconds: why a stop did not open, that a game was reset (store › notify). */
+export function Notice() {
+  const notice = useStore(s => s.notice);
+  const [shown, setShown] = useState(null);
+  useEffect(() => {
+    if (!notice) return undefined;
+    setShown(notice);
+    const t = setTimeout(() => setShown(null), 3200);
+    return () => clearTimeout(t);
+  }, [notice]);
+  return shown ? <div className="notice" role="status" key={shown.nonce}>{shown.text}</div> : null;
 }
 
 /** The question an `openUrl` action with `confirm` asks: where it goes (its label and the URL), with Go / Stay. */

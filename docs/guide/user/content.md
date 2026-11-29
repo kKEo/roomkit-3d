@@ -142,6 +142,13 @@ For a short panel you can skip the Markdown file and list the pieces in the poin
 
 Each piece is a `heading`, a `markdown` text, or one of the special blocks with its items in `data`.
 
+A block written this way can also appear only sometimes: give it `"when"`, a condition on what has happened in the room, and it shows only while that is true, for everyone at once. A hint that goes away when a puzzle is solved, and a line that replaces it:
+
+```json
+{ "type": "markdown", "text": "> Try the switches one by one.", "when": { "shared": { "lamps:solved": true }, "not": true } },
+{ "type": "markdown", "text": "**All three lamps are lit.**", "when": { "shared": { "lamps:solved": true } } }
+```
+
 ## What visitors also see
 
 Below your content the panel always has buttons to the previous and next stop. Above it is a small line with the stop number, the total, and your `kicker`.

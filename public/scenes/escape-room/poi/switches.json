@@ -1,0 +1,65 @@
+{
+  "id": "switches",
+  "label": "Switches",
+  "kicker": "antechamber",
+  "objects": [
+    {
+      "type": "switchPanel",
+      "name": "switch panel",
+      "position": [
+        -12,
+        0,
+        -9
+      ],
+      "facing": "east",
+      "props": {
+        "key": "lamps",
+        "lamps": 3,
+        "wiring": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    }
+  ],
+  "content": {
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "Three lamps"
+      },
+      {
+        "type": "markdown",
+        "text": "Each switch flips some of the lamps above the panel, not only its own. Light all three at once."
+      },
+      {
+        "type": "markdown",
+        "text": "> Find out which lamps each switch flips first. Then work out which switches to leave up.",
+        "when": {
+          "shared": {
+            "lamps:solved": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "**All three lamps are lit.** The panel holds.",
+        "when": {
+          "shared": {
+            "lamps:solved": true
+          }
+        }
+      }
+    ]
+  }
+}

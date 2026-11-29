@@ -5,6 +5,7 @@ import { ACTIONS } from '../actions/registry.js';
 import { BLOCK_DATA, FEED_BLOCKS } from '../ui/blocks/schema.js';
 import { screenSchema } from '../prefabs/screenSchema.js';
 import { EXPECTATIONS } from './expect.js';
+import { lockSchema } from '../lib/condition.js';
 
 /**
  * Every key a scene's files can hold, printed from the schemas that validate them (`node tools/scene.js keys`):
@@ -113,7 +114,15 @@ export const SECTIONS = {
       ...Object.entries(BLOCK_DATA).map(([type, schema]) => {
         const node = json(schema);
         return `  { "type": "${type}", "data": ${typeText(node)}${FEED_BLOCKS.includes(type) ? ', "feed"?: a URL or { url, refresh, stream, transform }' : ''} } — ${node.description}`;
-      })],
+      }),
+      '  every block also takes "when": a condition (see `keys lock`); the block shows only while it holds, for everyone in the event'],
+  },
+  lock: {
+    title: 'locked stops and doorways, and blocks shown only sometimes',
+    text: () => ['poi › lock, room › walls › openings › lock, and a block\'s "when" (without "message"): a condition on the shared state', ...lines(json(lockSchema)),
+      '  a stop with a lock cannot be flown to until it holds; a doorway with one is solid to a flying camera; a block with "when" is hidden',
+      '  what writes a key: a `set`/`toggle` action, or an object type whose meta `keys` names it (`node tools/scene.js prefabs`)',
+      '  clear keys for a new game with the `reset` action (`keys actions`)'],
   },
   screen: {
     title: 'a screen of a desk, control desk or cinema screen',

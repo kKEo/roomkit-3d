@@ -114,6 +114,12 @@ parts (3 solids, 1 line set):
    3  cone 0.8 × 0.5 × 0.8 at [0, 1.8, 0]; fill fine, line mid, clickable as "shade", moves
 ```
 
+## Shared state a type writes
+
+A type that writes or holds shared keys says which in its meta, as a function of the props: `keys: p => ({ writes: [`${p.key}:open`], holds: [p.plate] })`. Locks and `when` conditions that wait for one of these keys then pass the checks; one that waits for a key nothing declares or sets is reported (`KEY_UNWRITTEN`, `KEY_UNHELD`), with the declared key it was probably meant to be. `node tools/scene.js prefabs` prints each type's keys for its default props. The `escape-room` scene's types are worked examples: `comboLock` (dials with `useSharedMany`, a latch with `setShared`), `switchPanel`, `plate` (a hold and a group latch with `useCondition`), `glyphConsole` (a sequence) and `vaultDoor` (a door drawn from the same condition as its doorway's lock).
+
+A puzzle writes its "solved" key once, when its condition first holds, and never takes it back, so the visitors may leave it; a `reset` action clears the keys for the next game. A click handler a type owns (not one a scene binds through `hotspots`) is a plain `onClick` on a part; check `e.delta < 8` so that dragging to look around does not press it.
+
 ## The SDK
 
 `meta(sdk)` receives:
@@ -140,6 +146,8 @@ In full, `component(sdk)` gets:
 | `ScreenSurface` | a screen plane, every source included (`src/prefabs/media.jsx`) |
 | `useWorld`, `useHotspot`, `useStore`, `runtime` | `{ mats, rain, room, theme }`, pointer handlers for a hotspot, the zustand store and the per-frame runtime |
 | `useShared`, `useSharedOwner`, `getShared`, `setShared`, `toggleShared` | state everyone in a shared event sees alike, which stays as it was left ([Shared events](../internals/multiplayer.md#shared-state)) |
+| `useSharedMany(keys, initial)` | the values of several shared keys in one hook, in order: for a type whose number of keys follows its props, such as one key per dial of a lock |
+| `useCondition(cond)`, `isMet(cond)` | whether a condition (`{ shared: { key: value }, held: [key], not }`) holds, re-rendering when it changes, and the same answer once ([Conditions and locks](../internals/multiplayer.md#conditions-and-locks)) |
 | `useHeld(key, on)` | holds `key` open for everyone while `on` is true and returns whether anyone holds it: for state that should fall back when nobody keeps it up ([Held open](../internals/multiplayer.md#held-open)) |
 | `reducedMotion`, `toRad`, `circlePts` | helpers the built-ins use |
 | `moduleUrl`, `assetUrl(rel)` | the module's own URL and a path resolved against it (see below) |

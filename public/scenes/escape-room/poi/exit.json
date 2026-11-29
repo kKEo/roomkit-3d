@@ -1,0 +1,83 @@
+{
+  "id": "exit",
+  "label": "Exit",
+  "kicker": "exit",
+  "objects": [
+    {
+      "type": "primitive",
+      "name": "trophy",
+      "position": [
+        -1.5,
+        1.3,
+        11
+      ],
+      "props": {
+        "shape": "dodecahedron",
+        "size": 0.9,
+        "spin": 0.3,
+        "float": 0.1
+      }
+    },
+    {
+      "type": "primitive",
+      "name": "reset ring",
+      "position": [
+        2,
+        1.2,
+        11
+      ],
+      "facing": "north",
+      "props": {
+        "shape": "torus",
+        "size": 1,
+        "spin": 0.4
+      },
+      "actions": {
+        "shape": {
+          "type": "reset",
+          "prefixes": [
+            "lock:",
+            "lamps:",
+            "plates:",
+            "glyphs:"
+          ]
+        }
+      }
+    }
+  ],
+  "lock": {
+    "shared": {
+      "plates:done": true,
+      "glyphs:solved": true
+    },
+    "message": "Locked: the second vault door is still sealed."
+  },
+  "camera": {
+    "position": [
+      0.2,
+      2.3,
+      6.2
+    ],
+    "target": [
+      0.2,
+      1.1,
+      11
+    ]
+  },
+  "content": {
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "You are out"
+      },
+      {
+        "type": "markdown",
+        "text": "Every puzzle is solved. Well done, all of you."
+      },
+      {
+        "type": "markdown",
+        "text": "To play again, click the **ring**. It resets every puzzle for everyone in the event."
+      }
+    ]
+  }
+}

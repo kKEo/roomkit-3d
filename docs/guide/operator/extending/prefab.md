@@ -69,6 +69,8 @@ export const lamp = {
 
 Then register it in `src/prefabs/registry.js`: import `lamp` and add it to `META`. `normalisePrefab` checks it (defaults validate, placement is finite, hotspots are names) and it becomes part of `BUILTIN`; every registry the loader builds includes the built-ins, so `lamp` is now a valid `type` and the "unknown type" error lists it. `make test` checks every built-in prefab the same way.
 
+A type that writes or holds shared keys declares them with `keys: props => ({ writes, holds })`, so the scene checks can hold locks and conditions to them; see [Shared state a type writes](scene-prefabs.md#shared-state-a-type-writes). The control desk declares its `switch.key`.
+
 ## 3. Map the type to the component
 
 Components load as separate chunks, fetched only by scenes that use the type. In `src/prefabs/loaders.js`, add `lamp: once(() => import('./Lamp.jsx'))` to `LOADERS` and `lamp: 'Lamp'` to `EXPORT_NAMES`. `PlacedObject` in `src/prefabs/index.jsx` wraps every object in `Suspense` (a faint box while the chunk loads) and an error boundary; `preloadPrefabs` fetches the chunks a scene uses while the loading screen is up. `test/loaders.test.js` checks that every registered type has a loader whose module exports the named component.

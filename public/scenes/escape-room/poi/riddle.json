@@ -1,0 +1,15 @@
+{
+  "id": "riddle",
+  "label": "Dial lock",
+  "kicker": "antechamber",
+  "objects": [
+    { "type": "comboLock", "name": "dial lock", "position": [-3, 0, -12], "facing": "south", "props": { "key": "lock", "code": "683" } },
+    {
+      "type": "desk", "name": "clue desk", "position": [-7.5, 0, -12.2], "facing": "south", "props": { "chair": false, "screen": {
+        "source": "text", "title": "vault log", "lines": ["THE DIAL LOCK, 3 DIGITS:", "the first is twice the last", "the middle is one less than", "  the first and last together", "all three add up to 17"]
+      } }
+    }
+  ],
+  "camera": { "position": [-5, 2.2, -6.5], "target": [-5, 1.1, -12] },
+  "content": { "markdown": "content/riddle.md" }
+}

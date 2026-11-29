@@ -7,6 +7,7 @@ import { SCENE_DEFAULTS } from './defaults.js';
 import { transformsDeclSchema } from '../data/feedSchema.js';
 import { CORNER_NAMES, SIDES } from './placement.js';
 import { unknownKeys } from './keyHelp.js';
+import { lockSchema } from '../lib/condition.js';
 
 /**
  * A strict object whose "unknown key" error names the key that was probably meant and lists the ones there are.
@@ -152,6 +153,7 @@ export function makeSchemas(registry = BUILTIN_REGISTRY) {
     objects: z.array(objectSchema).min(1, 'a point of interest needs at least one object').describe('what stands at this stop, at least one; the automatic camera frames the first. See `keys object`'),
     camera: strict({ position: vec3, target: vec3 }).optional().describe('{ position, target }: where a visitor stands and looks; default in front of the first object, 4–12 m back by type'),
     marker: strict({ position: vec3 }).optional().describe('{ position }: the floating diamond; default above the first object'),
+    lock: lockSchema.optional().describe('the stop stays shut (no flight, no panel) until the condition holds: { shared: { key: value }, held: [key], not, message }; see `keys lock`'),
     content: z.union([
       strict({ markdown: z.string() }),
       strict({ blocks: z.array(blockSchema) }),
@@ -187,6 +189,7 @@ export function makeSchemas(registry = BUILTIN_REGISTRY) {
           distance: z.number().min(0).optional().describe('the same in metres from the "from" end; give this or "along"'),
           width: positive.default(1.2).describe('metres; default 1.2. A flight between stops goes through an opening at least 0.8 m wide'),
           height: positive.default(2.4).describe('metres from the floor; default 2.4. Higher than the wall: open to the top'),
+          lock: lockSchema.optional().describe('the doorway is solid to a flying camera until the condition holds; a door object may stand in it. See `keys lock`'),
         })).default([]).describe('doorways: gaps in the wall a camera can fly through'),
       })).describe('interior walls that split the floor plan into rooms, each with its openings; see `keys walls`'),
       lights: z.array(vec3).min(1, 'at least one light is required').describe('[x, y, z] of each light, at least one, inside the room and about 0.4 m under the ceiling'),

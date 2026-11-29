@@ -1,0 +1,97 @@
+{
+  "id": "first-door",
+  "label": "First vault door",
+  "kicker": "antechamber",
+  "objects": [
+    {
+      "type": "vaultDoor",
+      "name": "first vault door",
+      "position": [
+        0,
+        0,
+        -5
+      ],
+      "props": {
+        "width": 1.36,
+        "opens": {
+          "shared": {
+            "lock:open": true,
+            "lamps:solved": true
+          }
+        }
+      }
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      1.9,
+      -10.5
+    ],
+    "target": [
+      0,
+      1.2,
+      -5
+    ]
+  },
+  "content": {
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "The first vault door"
+      },
+      {
+        "type": "markdown",
+        "text": "It opens when both puzzles in this room are solved."
+      },
+      {
+        "type": "markdown",
+        "text": "- [ ] the dial lock",
+        "when": {
+          "shared": {
+            "lock:open": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "- [x] the dial lock is open",
+        "when": {
+          "shared": {
+            "lock:open": true
+          }
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "- [ ] the three lamps",
+        "when": {
+          "shared": {
+            "lamps:solved": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "- [x] the lamps are lit",
+        "when": {
+          "shared": {
+            "lamps:solved": true
+          }
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "**The door is open.** Go on to the vault.",
+        "when": {
+          "shared": {
+            "lock:open": true,
+            "lamps:solved": true
+          }
+        }
+      }
+    ]
+  }
+}

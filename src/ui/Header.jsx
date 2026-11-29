@@ -2,11 +2,23 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../state/store.js';
 import { canFullscreen, isFullscreen, toggleFullscreen, onFullscreenChange } from '../lib/fullscreen.js';
 import { pad2, fmt } from '../lib/text.js';
+import { useCondition } from '../net/condition.js';
 import { useSync } from '../net/sync.js';
 
 function Brand({ text }) {
   const parts = text.split('/');
   return parts.map((p, i) => <span key={i}>{i > 0 && <span className="dim">/</span>}{p}</span>);
+}
+
+/** A stop in the top bar; a stop whose lock is still shut is drawn dimmed with a padlock, and says why on a click. */
+function StopButton({ poi, n, current, ui, onClick }) {
+  const open = useCondition(poi.lock);
+  const title = open ? undefined : fmt(ui.lockedTitle, { label: poi.label });
+  return (
+    <button aria-current={current} className={open ? undefined : 'locked'} title={title} aria-label={title} onClick={onClick}>
+      <b>{open ? pad2(n) : '⊘'}</b><span className="t">{poi.label}</span>
+    </button>
+  );
 }
 
 /** Full screen, at the very end of the bar (the corner of the view); the stylesheet shows it on a touchscreen only. */
@@ -43,11 +55,7 @@ export function Header() {
     <header className="top">
       <button className="brand" aria-label={`${scene.brand} — ${ui.home}`} onClick={() => goTo(-1)}><Brand text={scene.brand} /></button>
       <nav aria-label={ui.navLabel}>
-        {pois.map((p, i) => (
-          <button key={p.id} aria-current={p.id === current} onClick={() => goTo(p.id)}>
-            <b>{pad2(i + 1)}</b><span className="t">{p.label}</span>
-          </button>
-        ))}
+        {pois.map((p, i) => <StopButton key={p.id} poi={p} n={i + 1} current={p.id === current} ui={ui} onClick={() => goTo(p.id)} />)}
       </nav>
       <button className="iconbtn" aria-pressed={collapsed} title={collapsed ? ui.showPanel : ui.hidePanel} aria-label={collapsed ? ui.showPanel : ui.hidePanel} onClick={togglePanel}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="1.5" y="2.5" width="13" height="11" /><path d="M10 2.5v11" /></svg>

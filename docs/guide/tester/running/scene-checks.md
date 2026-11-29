@@ -50,7 +50,11 @@ Unlike the loading screen, which stops at the first broken file, the check reads
 | `OPENING_PAST_END` | error | an opening reaches past an end of its wall |
 | `OPENING_OVERLAP` | warn | two openings of one wall overlap |
 | `OBJ_IN_WALL` | warn | an object reaches into an interior wall |
-| `OPENING_BLOCKED` | warn | an object stands in a doorway, lower than its top, where visitors and flights pass |
+| `OPENING_BLOCKED` | warn | an object stands in a doorway, lower than its top, where visitors and flights pass; not for a doorway with a `lock`, where a door belongs |
+| `KEY_UNWRITTEN` | warn | a stop's `lock`, a doorway's `lock` or a block's `when` waits for a shared key that no `set`/`toggle` action and no object type's meta `keys.writes` names; the hint names the nearest key that is written |
+| `KEY_UNHELD` | warn | the same for a held key no object type's meta `keys.holds` names |
+| `LOCK_START` | warn | `camera.start` opens the page at a locked stop |
+| `LOCK_ALL` | warn | every stop is locked, so a visitor cannot start anywhere |
 | `CAM_FRAMING` | warn | from a POI's camera none of the POI's own objects fills 1% of the picture |
 | `THEME_CONTRAST` | warn | text would be hard to read: `text` on `background` or on `surface`, or `accentInk` on `accent`, under 4.5:1; `textDim` on `surface` or `accent` on `background` under 3:1 |
 | `EXPECT_FAILED` | error | the scene is not what its `brief.json` says; the message says what is true instead |

@@ -1,0 +1,100 @@
+{
+  "id": "second-door",
+  "label": "Second vault door",
+  "kicker": "vault",
+  "objects": [
+    {
+      "type": "vaultDoor",
+      "name": "second vault door",
+      "position": [
+        0,
+        0,
+        5
+      ],
+      "props": {
+        "width": 1.36,
+        "opens": {
+          "shared": {
+            "plates:done": true,
+            "glyphs:solved": true
+          }
+        }
+      }
+    }
+  ],
+  "lock": {
+    "shared": {
+      "lock:open": true,
+      "lamps:solved": true
+    },
+    "message": "Locked: the first vault door is still sealed."
+  },
+  "camera": {
+    "position": [
+      3.5,
+      1.9,
+      0.8
+    ],
+    "target": [
+      0,
+      1.2,
+      5
+    ]
+  },
+  "content": {
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "The second vault door"
+      },
+      {
+        "type": "markdown",
+        "text": "- [ ] both plates at once",
+        "when": {
+          "shared": {
+            "plates:done": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "- [x] both plates went down",
+        "when": {
+          "shared": {
+            "plates:done": true
+          }
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "- [ ] the glyphs",
+        "when": {
+          "shared": {
+            "glyphs:solved": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "- [x] the glyphs are accepted",
+        "when": {
+          "shared": {
+            "glyphs:solved": true
+          }
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "**The door is open.** The exit is through it.",
+        "when": {
+          "shared": {
+            "plates:done": true,
+            "glyphs:solved": true
+          }
+        }
+      }
+    ]
+  }
+}

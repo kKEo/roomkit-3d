@@ -57,6 +57,10 @@ export const SCENE_DEFAULTS = {
     hintTouch: 'tap a marker or a number to go there, tap a screen to look closer, drag to look around, pinch to move',
     hintNoFlyTouch: 'tap a marker or a number to go there, swipe for the next area, tap a screen to look closer',
     goTo: 'Go to {label}',
+    // a stop or doorway with a `lock` that is still shut; a lock's own `message` replaces it
+    locked: 'Locked: solve what keeps it shut first',
+    lockedTitle: '{label} (locked)',
+    resetDone: 'A fresh start: {n} values cleared',
     home: 'view the whole room (0)',
     navLabel: 'Areas of the room',
     hidePanel: 'Hide content panel (H)',

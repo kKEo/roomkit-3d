@@ -1,4 +1,4 @@
-import { useSyncExternalStore, useCallback } from 'react';
+import { useSyncExternalStore, useCallback, useRef } from 'react';
 import { syncClient, useSync } from './syncStore.js';
 
 /**
@@ -28,12 +28,34 @@ useSync.subscribe((s, prev) => {
 useSync.subscribe((s, prev) => { if (s.rejected && s.rejected !== prev.rejected) rejectShared(s.rejected.key); });
 useSync.subscribe((s, prev) => { if (s.active !== prev.active || s.status !== prev.status) { pending.clear(); notify(); } });
 
+/** Calls `cb` whenever any shared value may have changed; returns the function that stops it. */
+export function subscribeShared(cb) { subs.add(cb); return () => subs.delete(cb); }
+
+/** Every key that has a value now (null counts as none), in the event or on this page. */
+export function sharedKeys() {
+  const c = syncClient();
+  const keys = new Set(pending.keys());
+  if (c) { for (const [k, e] of c.shared) if (e?.value != null) keys.add(k); } else for (const [k, v] of local) if (v != null) keys.add(k);
+  return [...keys].filter(k => getShared(k) != null);
+}
+
+/**
+ * Sets `keys`, and every key that starts with one of `prefixes`, back to null for everyone: a fresh game.
+ * A key at null reads as its `initial`, as if nobody had ever set it.
+ */
+export function clearShared(keys = [], prefixes = []) {
+  const all = new Set(keys);
+  if (prefixes.length) for (const k of sharedKeys()) if (prefixes.some(p => k.startsWith(p))) all.add(k);
+  for (const k of all) if (getShared(k) != null) setShared(k, null);
+  return all.size;
+}
+
 /** The current value of `key`: a pending write of ours, else the server's (or the page's own, outside an event). */
 export function getShared(key, initial) {
   if (pending.has(key)) return pending.get(key).value;
   const c = syncClient();
-  if (c) { const e = c.shared.get(key); return e && e.value !== undefined ? e.value : initial; }
-  return local.has(key) ? local.get(key) : initial;
+  if (c) { const e = c.shared.get(key); return e && e.value != null ? e.value : initial; }
+  return local.get(key) ?? initial;
 }
 
 /** Who holds `key` (an ownership lease), or null. */
@@ -81,4 +103,21 @@ export function useShared(key, initial) {
 export function useSharedOwner(key) {
   const subscribe = useCallback(cb => { subs.add(cb); return () => subs.delete(cb); }, []);
   return useSyncExternalStore(subscribe, () => sharedOwner(key), () => null);
+}
+
+/**
+ * The values of several shared keys at once, in order (`initial` for each one nobody set); re-renders when any
+ * changes. For a prefab whose number of keys follows its props (one per dial of a lock), where a `useShared` per
+ * key would call hooks in a loop.
+ */
+export function useSharedMany(keys, initial = null) {
+  const subscribe = useCallback(cb => { subs.add(cb); return () => subs.delete(cb); }, []);
+  const last = useRef({ text: null, values: [] });
+  const snap = () => {
+    const values = keys.map(k => getShared(k, initial));
+    const text = JSON.stringify(values);
+    if (text !== last.current.text) last.current = { text, values };
+    return last.current.values;
+  };
+  return useSyncExternalStore(subscribe, snap, snap);
 }

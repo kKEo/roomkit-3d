@@ -1,0 +1,43 @@
+{
+  "title": "Escape room",
+  "brand": "Escape/room",
+  "room": {
+    "width": 24,
+    "height": 6,
+    "depth": 30,
+    "lights": [[0, 5.6, -10], [0, 5.6, 0], [0, 5.6, 10]],
+    "walls": [
+      {
+        "name": "first door",
+        "from": [-12, -5],
+        "to": [12, -5],
+        "openings": [{ "along": 0.5, "width": 1.4, "lock": { "shared": { "lock:open": true, "lamps:solved": true }, "message": "The first vault door is sealed: open the dial lock and light all three lamps." } }]
+      },
+      {
+        "name": "second door",
+        "from": [-12, 5],
+        "to": [12, 5],
+        "openings": [{ "along": 0.5, "width": 1.4, "lock": { "shared": { "plates:done": true, "glyphs:solved": true }, "message": "The second vault door is sealed: press both plates at once and enter the glyphs." } }]
+      }
+    ]
+  },
+  "multiplayer": { "event": "escape-room" },
+  "prefabs": {
+    "comboLock": "prefabs/comboLock.js",
+    "switchPanel": "prefabs/switchPanel.js",
+    "plate": "prefabs/plate.js",
+    "glyphConsole": "prefabs/glyphConsole.js",
+    "vaultDoor": "prefabs/vaultDoor.js"
+  },
+  "decor": [],
+  "poi": [
+    "poi/riddle.json",
+    "poi/switches.json",
+    "poi/first-door.json",
+    "poi/plate-west.json",
+    "poi/plate-east.json",
+    "poi/glyphs.json",
+    "poi/second-door.json",
+    "poi/exit.json"
+  ]
+}

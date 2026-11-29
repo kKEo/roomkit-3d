@@ -1,0 +1,94 @@
+{
+  "text": "A multiplayer escape room in three rooms joined by locked vault doors. The antechamber has a three-dial combination lock solved from a riddle on a desk screen, and a wall panel of three switches that must light all three lamps. Both open the first vault door. The vault room has two pressure plates that need two visitors standing on them at once, and a console of four glyph buttons pressed in an order given by logic clues. Both open the second door into the exit room, which has a reset ring for a new game.",
+  "expect": [
+    {
+      "stops": [
+        "riddle",
+        "switches",
+        "first-door",
+        "plate-west",
+        "plate-east",
+        "glyphs",
+        "second-door",
+        "exit"
+      ]
+    },
+    {
+      "object": "switch panel",
+      "wall": "west"
+    },
+    {
+      "object": "dial lock",
+      "near": "clue desk",
+      "within": 3
+    },
+    {
+      "stop": "riddle",
+      "sees": [
+        "dial lock",
+        "clue desk"
+      ]
+    },
+    {
+      "stop": "switches",
+      "sees": [
+        "switch panel"
+      ]
+    },
+    {
+      "stop": "first-door",
+      "sees": [
+        "first vault door"
+      ]
+    },
+    {
+      "stop": "plate-west",
+      "sees": [
+        "west plate"
+      ]
+    },
+    {
+      "stop": "plate-east",
+      "sees": [
+        "east plate"
+      ]
+    },
+    {
+      "stop": "glyphs",
+      "sees": [
+        "glyph console"
+      ]
+    },
+    {
+      "stop": "second-door",
+      "sees": [
+        "second vault door"
+      ]
+    },
+    {
+      "stop": "exit",
+      "sees": [
+        "trophy",
+        "reset ring"
+      ]
+    },
+    {
+      "object": "reset ring",
+      "click": "shape",
+      "action": "reset"
+    },
+    {
+      "object": "west plate",
+      "side": "west",
+      "of": "east plate"
+    },
+    {
+      "count": "plate",
+      "is": 2
+    },
+    {
+      "count": "vaultDoor",
+      "is": 2
+    }
+  ]
+}

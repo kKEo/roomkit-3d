@@ -279,3 +279,23 @@ Needs `make server` running next to `make dev`. Open the same event in two brows
 7. Go to the server rack's stop in one browser: its doors fold open in the other browser too, and close there when the first one moves on, or closes its tab, unless the other stands at that stop itself. Reload the second browser while the first is at the stop: the doors are open after the reload.
 8. At the exits, click a door in one browser: it swings ajar in both while the question is open, and shuts in both on *Cancel*.
 9. `make bots BOTS=100` against the server while a browser is in event `load`: 100 avatars circle the room, the frame rate holds, the overlay's ↓ shows about 13 kB/s.
+
+## Escape room: locks and puzzles
+
+Needs `make server` next to `make dev`. Open `http://localhost:5180/?scene=escape-room&event=test` in two browsers (two profiles, or Chrome and Brave).
+
+| Try | Expect |
+| --- | --- |
+| The top bar | stops 4–8 are dimmed with ⊘ instead of their number; hovering one says "(locked)" |
+| Click a locked stop, press its number key, press `→` past the first door, open `#exit` in the address | the camera stays; a line under the top bar says what keeps it shut, for about 3 s |
+| Fly by hand (`W`) at the first vault door | the camera stops at the closed door as at a wall |
+| Dial lock: click a dial, in either browser | it turns one step in both; at 6-8-3 the lock's shackle lifts and glows in both |
+| Switches: flip switches 1 and 3 | the lamps light in both browsers; the panel's hint goes and "All three lamps are lit" appears, in both |
+| With both solved | the first vault door folds open in both; stops 4–7 lose their ⊘; free fly passes through the doorway |
+| One browser at *Plate (west)* alone | that plate goes down in both browsers, nothing else happens |
+| The other browser at *Plate (east)* at the same time | both plates glow, and stay glowing after either visitor leaves |
+| Glyph console: press a wrong glyph, then diamond, cone, sphere, box | the wrong press lights and clears; the right order lights all four and stays |
+| With plates and glyphs done | the second door opens; *Exit* opens; its panel says "You are out" |
+| On the exit, click the ring | a line says how many values were cleared; both browsers are back at the start: dials at 0, lamps off, doors shut, stops 4–8 locked |
+| Reduced motion (OS setting) while a door opens | the door is open at once, without folding |
+| Without an event (`?scene=escape-room`) | everything works the same for one visitor, except the plates, which need two |

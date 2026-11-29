@@ -4,6 +4,7 @@ import { interiorWalls, roomWalls } from '../lib/walls.js';
 import { framing, objectBox, penetration, sceneObjects } from './geometry.js';
 import { TYPE_INFO } from '../editor/types.js';
 import { placementText, facingText } from '../config/placement.js';
+import { describeCondition } from '../lib/condition.js';
 
 /**
  * A scene read back in words, from the built config alone: where every object stands relative to the walls and
@@ -76,7 +77,7 @@ function cameraLines(poi, scene, all) {
 
 /** An interior wall in words: where it runs, how thick and high, and its doorways. */
 function interiorLine(w) {
-  const doors = w.openings.map(o => `${n(o.width)} m wide and ${n(o.height)} m high, ${n(Math.max(0, o.from))}–${n(Math.min(w.length, o.to))} m from the ${pt(w.a)} end`);
+  const doors = w.openings.map(o => `${n(o.width)} m wide and ${n(o.height)} m high, ${n(Math.max(0, o.from))}–${n(Math.min(w.length, o.to))} m from the ${pt(w.a)} end${o.lock ? `, locked until ${describeCondition(o.lock)}` : ''}`);
   return `interior wall "${w.name}": ${pt(w.a)} to ${pt(w.b)}, ${n(w.length)} m, ${n(w.thickness)} m thick, ${n(w.height)} m high; faces ${compass(w.normal)} and ${compass([-w.normal[0], -w.normal[1]])}; ${doors.length ? `openings: ${doors.join('; ')}` : 'no openings'}`;
 }
 
@@ -97,6 +98,8 @@ export function describeScene(scene, pois, { brief = null } = {}) {
   ];
   pois.forEach((p, i) => {
     out.push('', `stop ${i + 1} "${p.id}" (${p.file}): ${p.label}`);
+    if (p.lock) out.push(`  locked until ${describeCondition(p.lock)}${p.lock.message ? `; a visitor is told "${p.lock.message}"` : ''}`);
+    p.content.blocks.forEach((b, k) => { if (b.when) out.push(`  panel block ${k} (${b.type}) shows only while ${describeCondition(b.when)}`); });
     out.push(...all.filter(e => e.owner === p.id).map(e => `  ${objectLine(e, all, wallList)}`));
     out.push(...cameraLines(p, scene, all));
   });
@@ -132,6 +135,8 @@ export function describePrefabs(registry) {
     const keys = Object.keys(entry.props);
     out.push(`  props: ${keys.length ? keys.map(k => propText(k, props[k] ?? {}, entry.props[k])).join('; ') : 'none'}`);
     out.push(`  clickable parts: ${entry.hotspots(entry.props).join(', ') || 'none'}`);
+    const k = entry.keys?.(entry.props);
+    if (k && (k.writes.length || k.holds.length)) out.push(`  shared state with default props: ${[k.writes.length && `writes ${k.writes.join(', ')}`, k.holds.length && `holds ${k.holds.join(', ')}`].filter(Boolean).join('; ')} (locks and \`when\` can wait for these)`);
   }
   return out;
 }

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { PILLAR_HALF, wallBox, framing, objectBox, penetration, pillarPoly, pointInBox, sceneObjects, segmentHitsBox } from './geometry.js';
 import { checkBrief } from './expect.js';
 import { parseCatalog } from '../editor/catalog.js';
+import { locks } from './locks.js';
 
 /**
  * The scene checks behind `node tools/scene.js check`: everything a scene can get wrong that the loader does
@@ -64,6 +65,7 @@ export async function inspectFindings(built, { files = new Map(), exists = async
   theme({ scene, add, sceneFile });
   objects({ scene, all, add });
   cameras({ scene, pois, all, files, add });
+  locks({ scene, pois, all, add, sceneFile });
   // what the brief expects is only worth evaluating on a scene that loads: a config error would fail half of it
   const brief = built.errors.length ? null : checkBrief(scene, pois, files.get('brief.json'));
   if (brief) out.push(...brief.findings);
@@ -253,7 +255,8 @@ function objects({ scene, all, add }) {
     if (wall) add('warn', 'OBJ_IN_WALL', e.file, `${e.path}.position`, `${label(e)} reaches ${fmt(penetration(box.poly, wall.poly))} m into the "${wall.wall}" wall`, 'move it out of the wall; `at: { wall, face }` puts it against one face');
     else {
       const door = doorways.find(d => box.y0 < d.o.height - TOL && penetration(box.poly, d.poly) > TOL);
-      if (door) add('warn', 'OPENING_BLOCKED', e.file, `${e.path}.position`, `${label(e)} stands in the doorway of "${door.w.name}" (opening ${door.o.index})`, 'move it clear: visitors and flights between stops pass through there');
+      // a door may stand in a locked doorway: it is what shows the lock
+      if (door && !door.o.lock) add('warn', 'OPENING_BLOCKED', e.file, `${e.path}.position`, `${label(e)} stands in the doorway of "${door.w.name}" (opening ${door.o.index})`, 'move it clear: visitors and flights between stops pass through there');
     }
     if (box.y1 > height + TOL) add('warn', 'OBJ_ABOVE_CEILING', e.file, `${e.path}.position`, `${label(e)} reaches y ${fmt(box.y1)}, above the ${height} m ceiling`);
     if (box.y0 < -TOL) add('warn', 'OBJ_BELOW_FLOOR', e.file, `${e.path}.position`, `${label(e)} reaches y ${fmt(box.y0)}, below the floor`);

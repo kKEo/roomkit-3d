@@ -6,6 +6,7 @@ import { feeds } from '../data/feeds.js';
 import { runAction, openLink } from '../actions/registry.js';
 import { loadGfx, saveGfx, GFX_DEFAULTS } from '../lib/gfx.js';
 import { resetShared } from '../net/shared.js';
+import { isMet } from '../net/condition.js';
 
 const setHash = id => {
   try { history.replaceState(null, '', location.pathname + location.search + (id == null ? '' : '#' + id)); } catch { /* sandboxed or not a browser */ }
@@ -41,6 +42,7 @@ export const useStore = create((set, get) => ({
   afterZoom: null, // { free: true } while the camera flies back from a screen to resume free flight on arrival
   free: false,     // the visitor is flying the camera by hand (WASD, a drag, touch gestures); any navigation ends it
   touch: false,    // the visitor's last press was a finger: touch hints and controls show (the viewer only; see setTouch)
+  notice: null,    // { text, nonce }: a short line the viewer shows for a few seconds (a locked stop, a reset)
   confirm: null,   // an `openUrl` action waiting for the visitor's yes (the same object the scene binds, so a prefab can tell it is its own)
   /**
    * The editor's hold on the preview; null in the viewer. `{ mode: 'preview' | 'select', tool: 'move' | 'rotate', selected,
@@ -89,6 +91,9 @@ export const useStore = create((set, get) => ({
     const { pois, current, shown, nav } = get();
     if (!pois.length) return;
     const id = get().resolve(target);
+    // a stop with a lock that is still shut: say so and stay
+    const poi = id == null ? null : pois.find(p => p.id === id);
+    if (poi?.lock && !isMet(poi.lock)) { get().notify(poi.lock.message ?? get().scene?.ui?.locked); return; }
     // already there: nothing to do, unless zoomed into a screen, when "go to this POI" means its own view
     if (id === current && (id == null ? nav : shown === id) && !get().zoom) return;
     set({ current: id, shown: null, started: true, zoom: null, zoomReturn: null, afterZoom: null, free: false, confirm: null, nav: { id, duration, nonce: (nav?.nonce || 0) + 1 } });
@@ -120,6 +125,8 @@ export const useStore = create((set, get) => ({
   home: () => get().goTo(null),
   next: () => get().goTo(get().indexOf(get().current) + 1),
   prev: () => { const i = get().indexOf(get().current); get().goTo(i <= 0 ? get().pois.length - 1 : i - 1); },
+  /** Show a short line for a few seconds (src/ui/Overlays.jsx › Notice). */
+  notify: text => { if (text) set(s => ({ notice: { text: String(text), nonce: (s.notice?.nonce ?? 0) + 1 } })); },
   showPanel: id => set({ shown: id }),
   setHover: id => set({ hover: id }),
   togglePanel: () => set(s => ({ panelCollapsed: !s.panelCollapsed })),

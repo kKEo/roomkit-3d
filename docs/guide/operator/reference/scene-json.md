@@ -60,14 +60,15 @@ Several rooms in one scene are one outline (`width` × `depth` or `footprint`) s
 | `openings.distance` | metres ≥ 0 | — | the same in metres from the `from` end; give `along` or `distance`, not both |
 | `openings.width` | number > 0 | `1.2` | metres; a flight between stops uses an opening at least 0.8 m wide |
 | `openings.height` | number > 0 | `2.4` | metres from the floor; a wall over it (a lintel) fills the rest, unless the opening is as high as the wall |
+| `openings.lock` | a condition, plus `message` | — | the doorway is solid to a camera flown by hand until the condition holds, and an object may stand in it (a door that shows the lock). See [Locks and conditions](poi-json.md#locks-and-conditions) |
 
 What the walls do:
 
 - **Drawing.** Each wall is drawn as solid stretches between its openings, with a lintel over each opening lower than the wall; the minimap and `plan` draw them with a gap at each doorway.
 - **Flights between stops.** A flight from one stop to another that a tall wall separates goes through the doorways, the shortest way, passing each one 0.7 m under its top (at least 1 m up). The camera looks along the way and turns to the stop in the last part of the flight. Flights from outside the room (the intro, the overview) go over the walls as before.
-- **Flying by hand.** With `camera.collide` the camera slides along interior walls and lintels like the outer walls, and leaves a room only through an opening.
+- **Flying by hand.** With `camera.collide` the camera slides along interior walls and lintels like the outer walls, and leaves a room only through an opening. An opening with a `lock` is solid until its lock opens.
 - **Automatic cameras.** A stop without a `camera` whose automatic one would stand behind an interior wall is pulled in front of it.
-- **Checks.** `WALL_NAME_TAKEN`, `WALL_OUTSIDE`, `OPENING_PAST_END`, `OPENING_OVERLAP`, `OBJ_IN_WALL`, `OPENING_BLOCKED`, `CAM_IN_WALL`, and `CAM_BLOCKED` for a wall between a camera and what it looks at; see the tester guide's scene checks.
+- **Checks.** `WALL_NAME_TAKEN`, `WALL_OUTSIDE`, `OPENING_PAST_END`, `OPENING_OVERLAP`, `OBJ_IN_WALL`, `OPENING_BLOCKED` (not for an opening with a `lock`, where a door belongs), `KEY_UNWRITTEN` and `KEY_UNHELD` for a lock waiting for a key nothing sets, `CAM_IN_WALL`, and `CAM_BLOCKED` for a wall between a camera and what it looks at; see the tester guide's scene checks.
 
 The `flat` example scene is three rooms joined this way.
 

@@ -9,7 +9,7 @@ import { Minimap } from './ui/Minimap.jsx';
 import { Labels } from './ui/Labels.jsx';
 import { Options } from './ui/Options.jsx';
 import { ScreenOverlay } from './ui/ScreenOverlay.jsx';
-import { Confirm, Hint, Loader, Progress } from './ui/Overlays.jsx';
+import { Confirm, Hint, Loader, Notice, Progress } from './ui/Overlays.jsx';
 import { PerfHud } from './ui/PerfHud.jsx';
 import { AvatarLabels } from './ui/AvatarLabels.jsx';
 import { startSync, useSync } from './net/sync.js';
@@ -110,6 +110,7 @@ export function Viewer({ still = null }) {
           <Minimap />
           <Hint />
           <Confirm />
+          <Notice />
         </>
       )}
       <Loader done={(intro || (!!still && live)) && webgl} unsupported={!webgl} />

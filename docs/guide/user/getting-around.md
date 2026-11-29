@@ -17,7 +17,12 @@ The room opens with a view of all of it from above. From there, `→` goes to st
 | See the whole room | Press `0` or click the logo in the top-left corner. The camera rises above the room and looks into it from the front, like a model with the roof off |
 | Hide or show the text panel | Press `H` or click the panel button in the top bar |
 | Hide or show the floating diamonds | Press `M` or click the diamond button in the top bar |
+| Go to a locked stop (dimmed in the top bar, with ⊘ instead of its number) | You cannot yet: the camera stays and a line says what keeps it shut. Solve what it asks for, and the stop opens for everyone in the room |
 | Change the picture quality, the camera's feel, or see technical details | Click the **Options** button (the sliders) at the right end of the top bar. See [Options](#options) below |
+
+### In a shared room
+
+When a scene is a shared event, the number at the top right says how many people are in it, and what one visitor changes, everyone sees: a switch, a dial, a door. Some objects react to where people stand: a wardrobe or a server rack opens while **anyone** is at its stop, and a pressure plate stays down only while someone stands on it. In an escape room this is how a door can need two people at once.
 
 ## Options
 

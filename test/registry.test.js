@@ -57,6 +57,15 @@ describe('normalisePrefab and registries', () => {
     expect(m.url).toBe('u');
   });
 
+  it('keys is optional, a function of the props, and gets both lists', () => {
+    expect(normalisePrefab('lamp', lamp).keys(lamp.schema.parse({}))).toEqual({ writes: [], holds: [] });
+    const m = normalisePrefab('lamp', { ...lamp, keys: p => ({ writes: [`lamp:${p.height}`] }) });
+    expect(m.keys(m.props)).toEqual({ writes: ['lamp:1.8'], holds: [] });
+    expect(() => normalisePrefab('lamp', { ...lamp, keys: ['x'] })).toThrow(/"keys" must be a function/);
+    expect(() => normalisePrefab('lamp', { ...lamp, keys: () => ({ holds: [''] }) })).toThrow(/non-empty strings/);
+    expect(PREFABS.controlDesk.keys(PREFABS.controlDesk.schema.parse({ switch: { key: 'power' } }))).toEqual({ writes: ['power'], holds: [] });
+  });
+
   it('geometry is optional, checked when given, and gets its defaults', () => {
     expect(normalisePrefab('lamp', lamp).geometry).toBe(null);
     const g = normalisePrefab('lamp', { ...lamp, geometry: p => ({ min: [-0.4, 0, -0.4], max: [0.4, p.height, 0.4], mount: 'floor' }) }).geometry({ height: 2 });

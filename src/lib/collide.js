@@ -6,7 +6,7 @@
  * freely; once inside, it stays inside.
  */
 import { containsPoint, edges } from './footprint.js';
-import { wallPieces } from './walls.js';
+import { interiorWalls, wallPieces } from './walls.js';
 
 /** How close (m) the camera's centre may come to a wall, a pillar, the floor or the ceiling. */
 export const CAMERA_RADIUS = 0.3;
@@ -27,8 +27,16 @@ export function roomColliders(room, { radius = CAMERA_RADIUS, walls = [] } = {})
     c.forEach((a, i) => segments.push({ a, b: c[(i + 1) % 4], pad: 0, y0: -Infinity, y1: Infinity }));
   }
   for (const p of wallPieces(room)) segments.push({ a: p.a, b: p.b, pad: p.thickness / 2, y0: p.y0, y1: p.y1 });
+  // a locked doorway is solid until its lock opens: `c.isOpen(lock)` (set by the viewer) says when
+  for (const w of interiorWalls(room)) {
+    for (const o of w.openings) {
+      if (!o.lock) continue;
+      const a = [w.a[0] + w.dir[0] * o.from, w.a[1] + w.dir[1] * o.from], b = [w.a[0] + w.dir[0] * o.to, w.a[1] + w.dir[1] * o.to];
+      segments.push({ a, b, pad: w.thickness / 2, y0: 0, y1: o.height, lock: o.lock });
+    }
+  }
   segments.push(...walls);
-  return { footprint: room.footprint, height: room.height, radius, segments };
+  return { footprint: room.footprint, height: room.height, radius, segments, isOpen: () => false };
 }
 
 /** Whether a point {x, y, z} is inside the room: over the floor plan and under the ceiling. */
@@ -67,7 +75,7 @@ export function collide(c, from, to) {
     p.y = Math.min(c.height - r, Math.max(r, p.y));
     for (let k = 0; k < 4; k++) {
       let moved = false;
-      for (const s of c.segments) moved = pushOut(p, s, r) || moved;
+      for (const s of c.segments) if (!(s.lock && c.isOpen(s.lock))) moved = pushOut(p, s, r) || moved;
       if (!moved) break;
     }
     // squeezed out of the floor plan (a sharp outside corner): stay where the last step ended

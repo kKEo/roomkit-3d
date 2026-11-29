@@ -1,0 +1,82 @@
+{
+  "id": "glyphs",
+  "label": "Glyph console",
+  "kicker": "vault",
+  "objects": [
+    {
+      "type": "glyphConsole",
+      "name": "glyph console",
+      "position": [
+        0,
+        0,
+        0.5
+      ],
+      "facing": "north",
+      "props": {
+        "key": "glyphs",
+        "glyphs": [
+          "cone",
+          "box",
+          "diamond",
+          "sphere"
+        ],
+        "answer": [
+          "diamond",
+          "cone",
+          "sphere",
+          "box"
+        ]
+      }
+    }
+  ],
+  "lock": {
+    "shared": {
+      "lock:open": true,
+      "lamps:solved": true
+    },
+    "message": "Locked: the first vault door is still sealed."
+  },
+  "camera": {
+    "position": [
+      0,
+      2.2,
+      -3.2
+    ],
+    "target": [
+      0,
+      1.05,
+      0.5
+    ]
+  },
+  "content": {
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "Four glyphs"
+      },
+      {
+        "type": "markdown",
+        "text": "Press the four glyphs in the right order. A wrong press starts again."
+      },
+      {
+        "type": "markdown",
+        "text": "> - The sphere comes straight after the cone.\n> - The box comes last.\n> - The cone does not come first.",
+        "when": {
+          "shared": {
+            "glyphs:solved": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "**The glyphs are accepted.**",
+        "when": {
+          "shared": {
+            "glyphs:solved": true
+          }
+        }
+      }
+    ]
+  }
+}

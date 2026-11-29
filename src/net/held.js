@@ -18,6 +18,8 @@ let sent = '[]';          // the list the server last got from this connection
 
 const notify = () => { for (const cb of [...subs]) cb(); };
 const subscribe = cb => { subs.add(cb); return () => subs.delete(cb); };
+/** Calls `cb` whenever what anyone holds may have changed; returns the function that stops it. */
+export const subscribeHeld = subscribe;
 
 // a peer came, went or changed what it holds; the page joined or left an event
 useSync.subscribe((s, prev) => { if (s.held !== prev.held || s.peers !== prev.peers || s.active !== prev.active) notify(); });
@@ -47,13 +49,13 @@ function changed() {
 export function hold(key) {
   key = String(key).slice(0, 200);
   mine.set(key, (mine.get(key) ?? 0) + 1);
-  if (mine.get(key) === 1) changed();
+  if (mine.get(key) === 1) { changed(); notify(); }
   let done = false;
   return () => {
     if (done) return;
     done = true;
     const n = mine.get(key) - 1;
-    if (n > 0) mine.set(key, n); else { mine.delete(key); changed(); }
+    if (n > 0) mine.set(key, n); else { mine.delete(key); changed(); notify(); }
   };
 }
 

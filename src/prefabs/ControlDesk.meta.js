@@ -17,6 +17,7 @@ export const controlDesk = {
   }),
   media: ['screens[].src'],
   hotspots: p => [...p.screens.map((s, k) => s.id ?? `scr${k}`), ...(p.switch ? ['switch'] : [])],
+  keys: p => ({ writes: p.switch ? [p.switch.key] : [] }),
   geometry: p => {
     const a = (p.arc / 2) * Math.PI / 180, R = p.radius;
     const cols = Math.max(1, p.columns), rows = Math.max(1, Math.ceil(p.screens.length / cols));

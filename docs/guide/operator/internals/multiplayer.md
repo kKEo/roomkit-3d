@@ -47,6 +47,16 @@ Some state lasts only while somebody keeps it up: the wardrobe's and the server 
 
 A component uses one hook: `const open = useHeld(key, on)` holds `key` while `on` is true and returns whether anyone holds it (`on` itself outside an event). The keys in use are `poi:<stop id>` (someone has that stop's panel open; it is what every prefab receives as `active`, so in an event `active` means "in focus for anyone") and `ask:<stop id or decor>:<slot>` (someone is asked about that door's link). Use the shared map for what should stay as it was left (a switch), and a hold for what should fall back when nobody is there.
 
+### Conditions and locks
+
+A condition (`src/lib/condition.js`) is a test on both kinds of state at once: `{ shared: { key: value }, held: [key], not }`. The loader validates it, the scene checks read its keys, and the viewer binds it to the live state in `src/net/condition.js`: `isMet(cond)` answers now, `useCondition(cond)` re-renders when any shared value or hold changes. Three places use it:
+
+- a stop's `lock`: `store.goTo` refuses a stop whose lock is shut and shows its `message` (store `notify`, drawn by `Notice` in `src/ui/Overlays.jsx`); the top bar draws the stop dimmed with ⊘;
+- a doorway's `lock`: `roomColliders` adds a solid strip across the opening with the lock attached, and `collide` lets the camera through only while `isOpen(lock)`, which `CameraRig` sets to `isMet`;
+- a block's `when`: the panel draws the block only while it holds.
+
+Every visitor evaluates conditions against the same ordered state, so they agree without the server knowing anything of puzzles. A puzzle that *latches* (a lock that stays open, plates that only need to be down together once) writes a shared key when its condition first holds; several visitors may write the same `true`, which is harmless. The `reset` action sets keys back to `null`, which `getShared` reads as unset. The server does not check answers: whoever can read the scene's files can read a puzzle's solution, which suits games among friends, not contests.
+
 ### Why not a CRDT
 
 Yjs or Automerge would add 100–300 kB and solve offline merging the event does not need, and they cannot enforce "one holder per object". A server that orders ops gives the same convergence in a few dozen lines, with a clear place for rules.

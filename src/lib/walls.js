@@ -26,7 +26,7 @@ export function interiorWalls(room) {
     const dir = [dx / length, dz / length], height = Math.min(w.height ?? room.height, room.height);
     const openings = (w.openings ?? []).map((o, k) => {
       const d = o.distance ?? (o.along ?? 0.5) * length;
-      return { index: k, centre: [a[0] + dir[0] * d, a[1] + dir[1] * d], from: d - o.width / 2, to: d + o.width / 2, width: o.width, height: Math.min(o.height, height) };
+      return { index: k, centre: [a[0] + dir[0] * d, a[1] + dir[1] * d], from: d - o.width / 2, to: d + o.width / 2, width: o.width, height: Math.min(o.height, height), ...(o.lock ? { lock: o.lock } : {}) };
     });
     return { index, name: w.name, a, b, length, dir, normal: [dir[1], -dir[0]], thickness: w.thickness ?? 0.2, height, openings };
   });

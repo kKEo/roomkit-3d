@@ -1,7 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { useStore, runtime } from '../state/store.js';
 import { Markdown, Block, ScrambleHeading } from './Markdown.jsx';
 import { fmt, pad2 } from '../lib/text.js';
+import { useCondition } from '../net/condition.js';
+
+/** A block with a `when` condition: drawn only while it holds, for everyone in the event alike. */
+function When({ cond, children }) {
+  return useCondition(cond) ? children : null;
+}
 
 function PanelContent({ index }) {
   const pois = useStore(s => s.pois);
@@ -13,9 +19,10 @@ function PanelContent({ index }) {
     <>
       <p className="kicker">{fmt(ui.kicker, { n: pad2(index + 1), total: pad2(N) })}{poi.kicker ? ` · ${poi.kicker}` : ''}</p>
       {poi.content.blocks.map((b, i) => {
-        if (b.type === 'markdown') return <Markdown key={i} text={b.text ?? b.data ?? ''} />;
-        if (b.type === 'heading') return <ScrambleHeading key={i}>{b.text ?? b.data}</ScrambleHeading>;
-        return <Block key={i} type={b.type} data={b.data} feed={b.feed} />;
+        const el = b.type === 'markdown' ? <Markdown text={b.text ?? b.data ?? ''} />
+          : b.type === 'heading' ? <ScrambleHeading>{b.text ?? b.data}</ScrambleHeading>
+            : <Block type={b.type} data={b.data} feed={b.feed} />;
+        return b.when ? <When key={i} cond={b.when}>{el}</When> : <Fragment key={i}>{el}</Fragment>;
       })}
       {N > 1 && (
         <div className="pager">

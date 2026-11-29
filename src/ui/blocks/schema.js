@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { feedSchema } from '../../data/feedSchema.js';
+import { conditionSchema } from '../../lib/condition.js';
 
 /**
  * Schemas for panel content blocks (no React here, so the config loader can import them).
@@ -73,13 +74,15 @@ export function parseBlockData(type, data) {
   return r.success ? { ok: true, data: r.data } : { ok: false, issues: r.error.issues };
 }
 
-const textBlock = type => z.object({ type: z.literal(type), text: text.optional(), data: text.optional() })
-  .transform(b => ({ type, text: b.text ?? b.data ?? '' }));
+const when = conditionSchema.optional().describe('shown only while the condition holds: { shared: { key: value }, held: [key], not }');
+
+const textBlock = type => z.object({ type: z.literal(type), text: text.optional(), data: text.optional(), when })
+  .transform(b => ({ type, text: b.text ?? b.data ?? '', ...(b.when ? { when: b.when } : {}) }));
 
 export const blockSchema = z.discriminatedUnion('type', [
   textBlock('markdown'),
   textBlock('heading'),
   ...Object.entries(BLOCK_DATA).map(([type, data]) => (FEED_BLOCKS.includes(type)
-    ? z.strictObject({ type: z.literal(type), data: data.optional(), feed: feedSchema.optional() }).refine(needsData, 'give data, feed, or both')
-    : z.strictObject({ type: z.literal(type), data }))),
+    ? z.strictObject({ type: z.literal(type), data: data.optional(), feed: feedSchema.optional(), when }).refine(needsData, 'give data, feed, or both')
+    : z.strictObject({ type: z.literal(type), data, when }))),
 ]);

@@ -8,7 +8,8 @@ import { Solid, Segs, Outline, useGeometry, useWorld, useHotspot, shapeArgs } fr
 import { useStore, runtime } from '../state/store.js';
 import { toRad, circlePts } from '../lib/math.js';
 import { META_SDK } from './metaSdk.js';
-import { useShared, useSharedOwner, getShared, setShared, toggleShared } from '../net/shared.js';
+import { useShared, useSharedMany, useSharedOwner, getShared, setShared, toggleShared } from '../net/shared.js';
+import { useCondition, isMet } from '../net/condition.js';
 import { useHeld } from '../net/held.js';
 
 /**
@@ -33,7 +34,9 @@ export function sdkCore(moduleUrl) {
     Solid, Segs, Outline, useGeometry, shapeArgs,
     useWorld, useHotspot, useStore, runtime, toRad, circlePts,
     // state shared by everyone in an event (src/net/shared.js)
-    useShared, useSharedOwner, getShared, setShared, toggleShared,
+    useShared, useSharedMany, useSharedOwner, getShared, setShared, toggleShared,
+    // a condition on that state ({ shared: { key: value }, held: [key], not }; src/lib/condition.js)
+    useCondition, isMet,
     // something this visitor holds open while it lasts, seen by everyone in the event (src/net/held.js)
     useHeld,
     // the prefab's own files

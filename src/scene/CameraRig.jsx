@@ -8,6 +8,7 @@ import { DEG } from '../lib/math.js';
 import { flightCurve, flightDuration, posAt } from '../lib/flight.js';
 import { presence } from '../net/sync.js';
 import { collide, roomColliders } from '../lib/collide.js';
+import { isMet } from '../net/condition.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
@@ -92,7 +93,8 @@ export function CameraRig() {
   const tmp = useRef({ from: new V3(), fwd: new V3(), right: new V3(), up: new V3(), look: new V3(), centre: new V3(), vo: { x: 0, y: 0 }, still: 0, wasFree: false }).current;
   const vel = useRef(new V3()).current; // free-fly velocity
   // what free fly bumps into; null when the scene lets the camera through walls
-  const walls = useMemo(() => (scene?.camera.collide ? roomColliders(scene.room) : null), [scene]);
+  // a locked doorway (`openings[].lock`) stays solid until its lock opens, read live from the event
+  const walls = useMemo(() => (scene?.camera.collide ? { ...roomColliders(scene.room), isOpen: isMet } : null), [scene]);
 
   // `arc`: lift the path through the room centre (POI to POI); otherwise fly straight (zoom in/out)
   // `reverse`: play the flight profile backwards in time (the way back from a screen mirrors the way in)

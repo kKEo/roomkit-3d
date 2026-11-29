@@ -1,0 +1,61 @@
+{
+  "id": "plate-east",
+  "label": "Plate (east)",
+  "kicker": "vault",
+  "objects": [
+    {
+      "type": "plate",
+      "name": "east plate",
+      "position": [
+        7,
+        0,
+        -1.5
+      ],
+      "props": {
+        "key": "plate:east",
+        "group": "plates",
+        "others": [
+          "plate:west"
+        ]
+      }
+    }
+  ],
+  "lock": {
+    "shared": {
+      "lock:open": true,
+      "lamps:solved": true
+    },
+    "message": "Locked: the first vault door is still sealed."
+  },
+  "content": {
+    "blocks": [
+      {
+        "type": "heading",
+        "text": "The east plate"
+      },
+      {
+        "type": "markdown",
+        "text": "It stays down while someone stands here. Both plates have to be down **at the same time**, so one visitor cannot do it alone."
+      },
+      {
+        "type": "markdown",
+        "text": "> Ask someone to stand on the other plate. The number at the top right says who else is here.",
+        "when": {
+          "shared": {
+            "plates:done": true
+          },
+          "not": true
+        }
+      },
+      {
+        "type": "markdown",
+        "text": "**Both plates went down together.** The vault noted it.",
+        "when": {
+          "shared": {
+            "plates:done": true
+          }
+        }
+      }
+    ]
+  }
+}

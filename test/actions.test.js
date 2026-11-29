@@ -11,7 +11,7 @@ const fakeStore = () => ({
 
 describe('actionSchema', () => {
   it('lists every action and validates each one', () => {
-    expect(ACTION_TYPES).toEqual(['goTo', 'zoom', 'openUrl', 'togglePanel', 'set', 'toggle', 'emit']);
+    expect(ACTION_TYPES).toEqual(['goTo', 'zoom', 'openUrl', 'togglePanel', 'set', 'toggle', 'reset', 'emit']);
     expect(actionSchema.parse({ type: 'goTo', poi: 'b' })).toEqual({ type: 'goTo', poi: 'b' });
     expect(actionSchema.parse({ type: 'goTo', poi: null }).poi).toBe(null);
     expect(actionSchema.parse({ type: 'openUrl', url: '/x' })).toEqual({ type: 'openUrl', url: '/x', newTab: true, confirm: false });
@@ -74,7 +74,7 @@ describe('runAction', () => {
 
 const minimal = type => ({
   goTo: { type, poi: null }, zoom: { type }, openUrl: { type, url: 'x' }, togglePanel: { type }, emit: { type, name: 'n' },
-  set: { type, key: 'k', value: 1 }, toggle: { type, key: 'k' },
+  set: { type, key: 'k', value: 1 }, toggle: { type, key: 'k' }, reset: { type, prefixes: ['p:'] },
 }[type]);
 
 describe('set and toggle', () => {
