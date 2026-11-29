@@ -123,6 +123,7 @@ Some scenes are walked in instead of flown through. In those, the same keys put 
 - You walk onto anything up to about knee height (30 cm) without jumping, and you can jump onto things up to about 80 cm.
 - A locked doorway stops you until its lock opens.
 - On a phone or tablet a stick appears at the bottom left and a jump button at the bottom right. Push the stick to walk, all the way to run.
+- In a shared room the others see you as a figure of a person's height that walks and jumps as you do. You can walk through each other.
 
 Whether a scene is walked in is set by the person who made it, with `camera.walk` in `scene.json`.
 

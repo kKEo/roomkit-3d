@@ -302,6 +302,21 @@ Needs `make server` running next to `make dev`. Open the same event in two brows
 8. At the exits, click a door in one browser: it swings ajar in both while the question is open, and shuts in both on *Cancel*.
 9. `make bots BOTS=100` against the server while a browser is in event `load`: 100 avatars circle the room, the frame rate holds, the overlay's ↓ shows about 13 kB/s.
 
+### Walking together
+
+Open `http://localhost:5180/?scene=walkabout&event=demo` in two browsers.
+
+| Try | Expect |
+| --- | --- |
+| Look at the other visitor while both are at stops | a figure of a person's height, head at eye level, standing on the floor |
+| Walk in one browser | in the other the figure walks over the floor, about 150 ms behind, feet on the ground the whole way |
+| Jump in one browser | the figure rises and lands in the other |
+| Jump onto the bench in one browser | the figure stands on the bench in the other, not in it |
+| Stand still | no traffic for that visitor (the `net` line of the performance overlay) |
+| Open a third browser while one visitor stands somewhere off the stops | the newcomer sees that figure where it stands |
+| Walk through the other visitor | nothing stops you: visitors do not bump into each other |
+| The same event in a scene that is flown in (`?scene=loft&event=demo`) | the short figure as before: a head with a body under it, floating where the camera is |
+
 ## Escape room: locks and puzzles
 
 Needs `make server` next to `make dev`. Open `http://localhost:5180/?scene=escape-room&event=test` in two browsers (two profiles, or Chrome and Brave).

@@ -3,10 +3,12 @@
  * Load test for the sync server: N fake visitors join one event, fly about and flip a shared switch.
  *
  *   node tools/loadtest/bots.js [--url ws://localhost:8787] [--event load] [--scene loft]
- *                               [--clients 100] [--hz 15] [--seconds 30] [--ops 2]
+ *                               [--clients 100] [--hz 15] [--seconds 30] [--ops 2] [--walk]
  *
  * Every bot sends poses at `--hz` (all of them "free flying", the worst case) and `--ops` state ops per
- * second in total across all bots. It reports messages and bytes per second in each direction and
+ * second in total across all bots. With `--walk` the bots are visitors on foot instead: at eye height on the
+ * floor, at walking speed, with a jump now and then, and standing still a third of the time, when a real page sends
+ * nothing. It reports messages and bytes per second in each direction and
  * the echo latency of its own ops (op sent → `state` received), p50 / p95 / max. Uses Node's built-in
  * WebSocket client (Node 22+).
  */
@@ -20,6 +22,7 @@ const N = +arg('clients', 100);
 const HZ = +arg('hz', 15);
 const SECONDS = +arg('seconds', 30);
 const OPS = +arg('ops', 2);
+const WALK = process.argv.includes('--walk');
 
 const totals = { in: 0, out: 0, bytesIn: 0, bytesOut: 0, poses: 0, states: 0, rejects: 0, errors: 0 };
 const latencies = [];
@@ -44,9 +47,21 @@ function bot(i) {
         if (m.t === 'welcome') {
           id = m.id; joined++;
           send(JSON.stringify({ t: 'intent', intent: { kind: 'free', from: { position: [0, 2, 10], target: [0, 1, 0] } } }));
+          let t = Math.random() * 6;
+          const radius = 3 + Math.random() * 6;
           timer = setInterval(() => {
-            angle += 0.05;
-            send(packPose({ position: [Math.cos(angle) * 8, 1.7, Math.sin(angle) * 8], yaw: angle, pitch: 0 }));
+            if (!WALK) {
+              angle += 0.05;
+              send(packPose({ position: [Math.cos(angle) * 8, 1.7, Math.sin(angle) * 8], yaw: angle, pitch: 0 }));
+              return;
+            }
+            // on foot: 4 s walking at 4 m/s round a circle, 2 s standing (nothing sent), a 0.6 s jump as each walk begins
+            t += 1 / HZ;
+            const phase = t % 6;
+            if (phase >= 4) return;
+            angle += 4 / radius / HZ;
+            const j = phase / 0.6, y = 1.6 + (j < 1 ? 0.84 * 4 * j * (1 - j) : 0);
+            send(packPose({ position: [Math.cos(angle) * radius, y, Math.sin(angle) * radius], yaw: angle + Math.PI / 2, pitch: 0 }));
           }, 1000 / HZ);
         } else if (m.t === 'state') {
           totals.states++;
@@ -71,7 +86,7 @@ function bot(i) {
 }
 
 const bots = [];
-console.log(`${N} bots → ${URL_}/ws/${EVENT} (scene ${SCENE}), ${HZ} Hz poses each, ${OPS} ops/s total, ${SECONDS} s`);
+console.log(`${N} bots${WALK ? ' on foot' : ''} → ${URL_}/ws/${EVENT} (scene ${SCENE}), ${HZ} Hz poses each, ${OPS} ops/s total, ${SECONDS} s`);
 const done = Array.from({ length: N }, (_, i) => bot(i));
 
 let nonce = 0;

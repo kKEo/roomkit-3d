@@ -196,10 +196,13 @@ Design choices worth remembering:
 - `public/scenes/walkabout/`: a human-sized example, the first shipped scene with `camera.walk`.
 - The pedestal declares `solids` (its base and plinth), since its size box includes its rings.
 
-### Phase 4 — Other visitors
+### Phase 4 — Other visitors (done, 29 November 2026)
 **Done when:** two browsers see each other walk and jump with feet on the floor, and `make bots` stays in budget.
-- `src/net/protocol.js` (`walk` intent, version), `src/net/client.js`, `server/room.js`, `src/scene/Avatars.jsx`.
-- `tools/loadtest/bots.js`: a walking mode.
+- **No protocol change after all.** Section 6 planned a `walk` intent kind and a version bump. Every page of an
+  event has the same scene, so each already knows the scene is walked in and how tall a walker is: walking stays a
+  `free` intent with eye poses, and a server from before walking works.
+- `src/scene/Avatars.jsx`: `avatarShape`, a person's height in a walked scene, feet `camera.walk.eye` under the eyes.
+- `tools/loadtest/bots.js --walk`. Measured, 100 bots: 13.7 kB/s per bot all flying, 9.7 kB/s all on foot.
 
 ### Phase 5 — Standing on things
 **Done when:** the escape room's plates go down under feet, and stay down while both visitors stand on them.

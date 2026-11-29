@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useWorld } from './core.js';
-import { runtime } from '../state/store.js';
+import { runtime, useStore } from '../state/store.js';
 import { syncClient, useSync } from '../net/sync.js';
 import { flightCurve, posAt } from '../lib/flight.js';
 import { dirOf } from '../net/protocol.js';
@@ -13,6 +13,20 @@ const DRAWN = 120;          // at most this many avatars, the nearest ones, are 
 const BUFFER_MS = 150;      // poses are drawn this far in the past, so there is always a next sample to lerp to
 const NEAR = 0.6;           // an avatar this close to the camera is not drawn (it would fill the view)
 const HEAD = 0.16, BODY_H = 0.55, BODY_R = 0.17;
+const HUMAN_EYE = 1.6;      // the eye height the standing figure's proportions are given for
+
+/**
+ * The figure drawn for a visitor: `{ head, bodyH, bodyR }`, the head's radius and the body's length and radius, in
+ * metres; the head is centred on the visitor's eyes and the body hangs under it. In a scene that is flown in
+ * (`walk` null) it is a head with a short body: a camera has no feet. In a scene visitors walk in (`camera.walk`)
+ * the body reaches from the head down to the feet, `walk.eye` below the eyes, so a visitor on foot stands on the
+ * floor. Every page of an event has the same scene, so this needs nothing from the network.
+ */
+export function avatarShape(walk) {
+  if (!walk) return { head: HEAD, bodyH: BODY_H, bodyR: BODY_R };
+  const k = walk.eye / HUMAN_EYE, head = 0.14 * k;
+  return { head, bodyH: walk.eye - head, bodyR: 0.2 * k };
+}
 const Z = new THREE.Vector3(0, 0, 1);
 
 /** Where a peer is right now: replays its flight, or interpolates its poses; writes position (eye level) and gaze into `out`. */
@@ -54,12 +68,15 @@ export function peerPose(peer, serverNow, now, room, out) {
 
 /**
  * The other visitors of the event: a head and a body per peer, one instanced mesh each, tinted with
- * the peer's colour, placed where that peer's camera is (flight replay or pose interpolation).
+ * the peer's colour, placed where that peer's camera is (flight replay or pose interpolation). In a scene visitors
+ * walk in the figure is a person's height and stands on the floor (`avatarShape`).
  * This visitor's own avatar is never drawn.
  */
 export function Avatars() {
   const active = useSync(s => s.active);
   const { room, theme } = useWorld();
+  const walk = useStore(s => s.scene?.camera.walk ?? null);
+  const shape = useMemo(() => avatarShape(walk), [walk]);
   const heads = useRef(), bodies = useRef();
   const color = useMemo(() => new THREE.Color(), []);
   const out = useMemo(() => ({ position: new THREE.Vector3(), dir: new THREE.Vector3(), tmp: new THREE.Vector3() }), []);
@@ -98,7 +115,7 @@ export function Avatars() {
       // body: upright, turned the way the peer looks
       m.fwd.set(out.dir.x, 0, out.dir.z).normalize();
       m.q.setFromUnitVectors(Z, m.fwd.lengthSq() ? m.fwd : m.fwd.set(0, 0, 1));
-      m.p.copy(out.position); m.p.y -= HEAD + BODY_H / 2;
+      m.p.copy(out.position); m.p.y -= shape.head + shape.bodyH / 2;
       B.setMatrixAt(n, m.mat.compose(m.p, m.q, m.s));
       // head: looks along the gaze
       m.q.setFromUnitVectors(Z, out.dir);
@@ -119,10 +136,10 @@ export function Avatars() {
   return (
     <group>
       <instancedMesh ref={heads} args={[undefined, undefined, MAX]} material={materials.head} frustumCulled={false}>
-        <sphereGeometry args={[HEAD, 12, 10]} />
+        <sphereGeometry args={[shape.head, 12, 10]} />
       </instancedMesh>
       <instancedMesh ref={bodies} args={[undefined, undefined, MAX]} material={materials.body} frustumCulled={false}>
-        <capsuleGeometry args={[BODY_R, BODY_H - 2 * BODY_R, 3, 8]} />
+        <capsuleGeometry args={[shape.bodyR, shape.bodyH - 2 * shape.bodyR, 3, 8]} />
       </instancedMesh>
     </group>
   );

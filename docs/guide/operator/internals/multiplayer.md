@@ -27,6 +27,16 @@ Worst case, everyone free-flying at once: 99 × 13 bytes × 10 ticks ≈ 13 kB/s
 
 A peer's pose samples are interpolated 150 ms behind arrival (`src/scene/Avatars.jsx`), so there is always a next sample to move towards and an uneven network shows as a small delay rather than jitter. A visitor never sees their own avatar, and the server never corrects the local camera.
 
+### Visitors on foot
+
+In a scene visitors walk in (`camera.walk`), walking is flying by hand as far as the network goes: a `free` intent, then eye poses on the same binary channel, at most 15 a second and none while the visitor stands still. Nothing in the protocol changed, and a server from before walking works.
+
+What changes is the figure. Every page of an event has the same scene, so each page knows the scene is walked in and how tall a walker is. `avatarShape` (`src/scene/Avatars.jsx`) then draws a person's height: the head at the eyes and a body that reaches `camera.walk.eye` below them, which is the floor for a visitor on foot and the top of a bench for one standing on it. A jump of 0.6 s arrives as five or six poses (the server relays ten a second) and is drawn 150 ms late; measured, a jump that peaks at 2.44 m was drawn up to 2.39 m.
+
+Visitors do not bump into each other. Each page sees the others 150 ms in the past, so two pages would not agree on who pushed whom.
+
+Measured with `make bots` on one machine, 100 bots for 15 s: 13.7 kB/s down per bot when all fly without pause, and 9.7 kB/s when all are on foot (`--walk`: four seconds walking, two standing, a jump as each walk begins).
+
 ## Shared state
 
 The state of an event is a flat map **key → JSON value** (`src/net/shared.js`). A prefab reads a key with `useShared(key, initial)` and writes it with the setter it gets back; a scene author writes one from a click with the `set` and `toggle` actions. Writes are optimistic: the page shows the new value at once, sends it, and replaces it with the server's ordered version when that arrives, so everyone converges on the same order. When the server refuses the write instead (`reject`: over the rate limit, held by another visitor, stale, too big), the page drops its guess and shows the server's value again. A control that changes a value continuously, like the video scrubber, should send it once at the end of the gesture, not on every movement. Late joiners receive the whole map in the `welcome`.
