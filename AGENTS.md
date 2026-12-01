@@ -73,6 +73,6 @@ Follow `.claude/skills/build-prefab/SKILL.md`. A type a scene brings along is on
 | `src/scene/`, `src/ui/` | the three.js scene and the DOM around it; `src/lib/still.js` and `src/ui/stillRig.js` are still mode (`?still`), which `shots` uses |
 | `tools/` | `scene.js` (the command line), `scene/commands.js` (what each command does), `scene/shots.js` (pictures), `mcp.js` (the same tools as an MCP server, registered in `.mcp.json`) |
 | `src/editor/` | the in-browser editor (`edit.html`); it edits the files' text in place |
-| `src/net/`, `server/` | shared events: the sync client and its Node server |
+| `src/net/`, `server/` | shared events: the sync client and its Node server; `server/lobby.js` is the server's page of links for joining each scene (`SITE_URL`) |
 | `src/physics/` | a visitor's walking body: `engine.js` is the contract every engine meets, `builtin.js` the plain JavaScript one, `rapier.js` a WebAssembly one a scene asks for with `camera.walk.engine` (it alone has loose items, which the viewer does not use yet); `src/lib/solids.js` lists what is solid in a scene, `src/lib/walkMap.js` what can be reached on foot. `walker.js` is what the camera rig holds in a scene with `camera.walk`; see `docs/guide/operator/internals/physics.md` |
 | `docs/research/` | design notes; `agent-friendly.md` explains the scene tooling and what is planned next; `docs/guide/operator/operations/agents.md` is the short version |

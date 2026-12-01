@@ -86,8 +86,11 @@ intro-video: node_modules ## Re-render the cinema intro film (public/scenes/cine
 SYNC_PORT ?= 8787
 BOTS ?= 100
 
-server: node_modules ## Run the sync server for shared events (ws://localhost:8787, see docs/guide/operator/deploy/sync-server.md)
-	PORT=$(SYNC_PORT) npm run server
+# The viewer the lobby's links open: the dev server, on PORT when one is given.
+SITE_URL ?= http://localhost:$(if $(PORT),$(PORT),5173)/
+
+server: node_modules ## Run the sync server for shared events (ws://localhost:8787, its lobby of join links at http://localhost:8787/)
+	PORT=$(SYNC_PORT) SITE_URL=$(SITE_URL) npm run server
 
 server-docker: ## Build the sync server image and run it on SYNC_PORT (needs Docker)
 	docker build -f server/Dockerfile -t scene-rooms-sync .

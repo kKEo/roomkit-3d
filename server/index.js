@@ -4,6 +4,7 @@ import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import { createRoom } from './room.js';
 import { sendGuarded } from './send.js';
+import { siteBase, isRoom, syncUrlOf, createSceneList, lobbyPage, LOBBY_HEADERS } from './lobby.js';
 
 /**
  * The sync server: one process, one room per event, over `ws`. Clients connect to
@@ -21,6 +22,11 @@ import { sendGuarded } from './send.js';
  *   PERSIST_MS  how often changed state is written to STATE_DIR, and a failed write tried again (default 10000)
  *   STATUS_TOKEN bearer token for /status (default: none, and /status answers only requests from this machine)
  *   EMPTY_TTL_MS how long an event nobody is in stays open, with its state (default 60000)
+ *   SITE_URL    address of the viewer, such as https://example.github.io/roomkit/; with it `/` is the lobby, a page of
+ *               links for joining each scene (default: none, and `/` is 404)
+ *   SCENES      comma-separated scene names for the lobby (default: the site's scenes/index.json)
+ *   SYNC_URL    this server's address as browsers reach it, such as wss://sync.example.com, for the lobby's links
+ *               (default: taken from the request for the page)
  *   LOG         "debug" for per-client messages
  */
 const env = (k, d) => (process.env[k] == null || process.env[k] === '' ? d : process.env[k]);
@@ -37,6 +43,9 @@ const MAX_MESSAGE = 16 * 1024;
 const EMPTY_TTL = +env('EMPTY_TTL_MS', 60000); // an empty event (nobody left to resume) is dropped after this
 const PERSIST_MS = Math.max(100, +env('PERSIST_MS', 10000));
 const STATUS_TOKEN = env('STATUS_TOKEN', '');
+const SITE = env('SITE_URL', '') ? siteBase(env('SITE_URL', '')) : '';
+const SCENES = env('SCENES', '').split(',').map(s => s.trim()).filter(Boolean);
+const SYNC_URL = env('SYNC_URL', '');
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const debug = DEBUG ? log : () => {};
@@ -98,7 +107,30 @@ function mayReadStatus(req) {
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
 
+const sceneList = SITE ? createSceneList({ site: SITE, scenes: SCENES.length ? SCENES : null }) : null;
+
+/** The lobby (server/lobby.js): the scenes of the site with a link to join each; the open events only for who may read /status. */
+async function lobby(req, res, query) {
+  const sync = SYNC_URL || syncUrlOf(req);
+  if (!sync) { res.writeHead(400); res.end(); return; }
+  const asked = (query.get('room') ?? '').trim();
+  const room = isRoom(asked) ? asked : '';
+  const { scenes, error } = await sceneList.list();
+  const live = mayReadStatus(req) ? [...rooms].filter(([, { room: r }]) => r.size).map(([event, { room: r }]) => ({ event, scene: r.scene, online: r.size })) : null;
+  const body = lobbyPage({ site: SITE, sync, scenes, error, room, badRoom: asked && !room ? asked.slice(0, 40) : null, live });
+  res.writeHead(200, LOBBY_HEADERS);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 const server = http.createServer((req, res) => {
+  if (sceneList && (req.method === 'GET' || req.method === 'HEAD')) {
+    let url = null;
+    try { url = new URL(req.url, 'http://localhost'); } catch { /* not an address: 404 below */ }
+    if (url?.pathname === '/') {
+      lobby(req, res, url.searchParams).catch(e => { log(`lobby: ${e.message}`); if (!res.headersSent) res.writeHead(500); res.end(); });
+      return;
+    }
+  }
   if (req.url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
   if (req.url === '/status' && mayReadStatus(req)) {
     const body = Object.fromEntries([...rooms].map(([event, { room }]) => [event, { scene: room.scene, ...room.stats }]));
@@ -182,4 +214,5 @@ function shutdown(signal) {
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
-server.listen(PORT, HOST, () => log(`sync server listening on ${HOST}:${PORT} (tick ${TICK_MS} ms, max ${MAX_CLIENTS} clients/event${ORIGINS.length ? `, origins ${ORIGINS.join(' ')}` : ''}${STATE_DIR ? `, state in ${STATE_DIR}` : ''})`));
+if (SITE === null) log(`SITE_URL is not an http(s) address: the lobby is off`);
+server.listen(PORT, HOST, () => log(`sync server listening on ${HOST}:${PORT} (tick ${TICK_MS} ms, max ${MAX_CLIENTS} clients/event${ORIGINS.length ? `, origins ${ORIGINS.join(' ')}` : ''}${STATE_DIR ? `, state in ${STATE_DIR}` : ''}${SITE ? `, lobby for ${SITE}` : ''})`));

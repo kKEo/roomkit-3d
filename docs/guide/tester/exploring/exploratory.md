@@ -309,6 +309,7 @@ Needs `make server` running next to `make dev`. Open the same event in two brows
 7. Go to the server rack's stop in one browser: its doors fold open in the other browser too, and close there when the first one moves on, or closes its tab, unless the other stands at that stop itself. Reload the second browser while the first is at the stop: the doors are open after the reload.
 8. At the exits, click a door in one browser: it swings ajar in both while the question is open, and shuts in both on *Cancel*.
 9. `make bots BOTS=100` against the server while a browser is in event `load`: 100 avatars circle the room, the frame rate holds, the overlay's ↓ shows about 13 kB/s.
+10. Open `http://localhost:8787/` (`make server PORT=5180`): the lobby lists every scene by its title. Click one in two browsers: both land in that scene and the header shows **2 online**. Back in the lobby an *Open now* list names that event with *2 online*. Type a room name and press *Make links*: every link now carries `event=<room>-<scene>`; a name with a space is refused with a note and the links stay as they were. Stop `make dev` and reload after a minute: the page still comes, with the reason the list could not be read.
 
 ### Walking together
 

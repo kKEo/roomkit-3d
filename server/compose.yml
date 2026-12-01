@@ -11,6 +11,8 @@ services:
       MAX_CLIENTS: ${MAX_CLIENTS:-200}
       STATE_DIR: /state                 # shared state survives a restart
       STATUS_TOKEN: ${STATUS_TOKEN:-}   # bearer token for /status; empty = /status is not reachable through Caddy
+      SITE_URL: ${SITE_URL:-}           # the viewer's address; with it https://SYNC_HOST/ is the lobby, links for joining each scene
+      SCENES: ${SCENES:-}               # scene names for the lobby; empty = the site's scenes/index.json
     volumes:
       - sync-state:/state
   caddy:
