@@ -29,18 +29,18 @@ describe('avatarShape', () => {
     expect(avatarShape(undefined)).toEqual(avatarShape(null));
   });
 
-  it('stands on the floor in a scene visitors walk in: head at the eyes, feet an eye height below', () => {
+  it('rides a segway in a scene visitors walk in: head at the eyes, feet on the deck, wheels on the floor', () => {
     const s = avatarShape({ eye: 1.6 });
-    expect(s.head).toBeCloseTo(0.14);
-    expect(s.bodyR).toBeCloseTo(0.2);
-    // the body hangs under the head: its lower end is `eye` below the eyes, which is the floor for a visitor on foot
-    expect(s.head + s.bodyH).toBeCloseTo(1.6);
+    expect(s.head).toBeCloseTo(0.12);
+    expect(s.wheelR).toBeCloseTo(0.2);
+    // the body stands on the deck and reaches the head, whose centre is `eye` above the floor
+    expect(s.deck + s.bodyH + s.head).toBeCloseTo(1.6);
   });
 
   it('keeps its proportions for a taller walker', () => {
     const s = avatarShape({ eye: 3.2 });
-    expect(s.head).toBeCloseTo(0.28);
-    expect(s.bodyR).toBeCloseTo(0.4);
-    expect(s.head + s.bodyH).toBeCloseTo(3.2);
+    expect(s.head).toBeCloseTo(0.24);
+    expect(s.wheelR).toBeCloseTo(0.4);
+    expect(s.deck + s.bodyH + s.head).toBeCloseTo(3.2);
   });
 });

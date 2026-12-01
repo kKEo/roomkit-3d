@@ -42,6 +42,8 @@ export const useStore = create((set, get) => ({
   afterZoom: null, // { free: true } while the camera flies back from a screen to resume free flight on arrival
   free: false,     // the visitor is flying the camera by hand (WASD, a drag, touch gestures); any navigation ends it
   touch: false,    // the visitor's last press was a finger: touch hints and controls show (the viewer only; see setTouch)
+  mouseLook: false, // the mouse is captured: it looks around and a cross stands in for the cursor (src/lib/mouseLook.js)
+  aim: false,      // something a click would act on is under the pointer (the cross turns into a ring)
   notice: null,    // { text, nonce }: a short line the viewer shows for a few seconds (a locked stop, a reset)
   confirm: null,   // an `openUrl` action waiting for the visitor's yes (the same object the scene binds, so a prefab can tell it is its own)
   /**
@@ -122,6 +124,10 @@ export const useStore = create((set, get) => ({
     set({ touch: on });
     if (typeof document !== 'undefined') document.documentElement.classList.toggle('touch', on);
   },
+  /** The browser captured the mouse, or let it go (src/ui/useInput.js). */
+  setMouseLook: on => { on = !!on; if (get().mouseLook !== on) set({ mouseLook: on }); },
+  /** Whether something a click would act on is under the pointer (`pointing`, src/scene/core.js). */
+  setAim: on => { on = !!on; if (get().aim !== on) set({ aim: on }); },
   home: () => get().goTo(null),
   next: () => get().goTo(get().indexOf(get().current) + 1),
   prev: () => { const i = get().indexOf(get().current); get().goTo(i <= 0 ? get().pois.length - 1 : i - 1); },
@@ -205,6 +211,7 @@ export const editScreens = new Map();
 
 export const runtime = {
   mouse: { x: 0, y: 0 },        // target, -1..1
+  press: null,                  // { x, y } where the mouse button last went down in the room, for telling a click from a drag
   ms: { x: 0, y: 0 },           // smoothed
   touch: false,
   camPos: [0, 0, 0],

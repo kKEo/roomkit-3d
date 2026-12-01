@@ -11,6 +11,8 @@ import { Options } from './ui/Options.jsx';
 import { ScreenOverlay } from './ui/ScreenOverlay.jsx';
 import { Confirm, Hint, Loader, Notice, Progress } from './ui/Overlays.jsx';
 import { WalkPad } from './ui/WalkPad.jsx';
+import { Crosshair } from './ui/Crosshair.jsx';
+import { wantsMouseLook, CLICK_SLOP } from './lib/mouseLook.js';
 import { PerfHud } from './ui/PerfHud.jsx';
 import { AvatarLabels } from './ui/AvatarLabels.jsx';
 import { startSync, useSync } from './net/sync.js';
@@ -90,7 +92,15 @@ export function Viewer({ still = null }) {
               gl={glAttrs}
               camera={{ fov: scene.camera.fov, near: 0.05, far, position: scene.camera.intro.position }}
               aria-label={fmt(scene.ui.canvasLabel, { total })}
-              onPointerMissed={() => { const st = useStore.getState(); if (st.edit?.mode === 'select') st.setEdit({ selected: null }); else st.exitZoom(); }}
+              onPointerMissed={e => {
+                const st = useStore.getState();
+                if (st.edit?.mode === 'select') st.setEdit({ selected: null });
+                else if (wantsMouseLook(st) && !st.mouseLook) {
+                  // on foot, a click on nothing (not the end of a drag) captures the mouse: src/ui/useInput.js
+                  const p = runtime.press;
+                  if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= CLICK_SLOP) stage.current?.dispatchEvent(new Event('roomkit:capture'));
+                } else st.exitZoom();
+              }}
             >
               <Experience />
             </Canvas>
@@ -111,6 +121,7 @@ export function Viewer({ still = null }) {
           <Minimap />
           <Hint />
           <WalkPad />
+          <Crosshair />
           <Confirm />
           <Notice />
         </>

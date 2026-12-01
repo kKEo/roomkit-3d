@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useStore } from '../state/store.js';
-import { Solid, Segs, useWorld } from './core.js';
+import { Solid, Segs, useWorld, pointing } from './core.js';
 import { circlePts } from '../lib/math.js';
 
 const tmp = new THREE.Vector3();
@@ -29,8 +29,8 @@ function Marker({ poi, phase }) {
       <Segs points={circlePts(0.38, 32)} rotation-x={Math.PI / 2} />
       <mesh
         material={mats.fills.hit}
-        onPointerOver={e => { e.stopPropagation(); setHover(poi.id); document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { if (useStore.getState().hover === poi.id) setHover(null); document.body.style.cursor = ''; }}
+        onPointerOver={e => { e.stopPropagation(); setHover(poi.id); pointing(true); }}
+        onPointerOut={() => { if (useStore.getState().hover === poi.id) setHover(null); pointing(false); }}
         onClick={e => { e.stopPropagation(); if (e.delta < 8) dispatch({ type: 'goTo', poi: poi.id }); }}
       >
         <sphereGeometry args={[0.65, 8, 8]} />

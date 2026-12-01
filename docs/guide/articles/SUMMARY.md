@@ -2,6 +2,7 @@
 
 [Articles](README.md)
 
+- [On foot, the mouse looks around and a cross replaces the cursor](2026-11-30-mouse-look-cross.md)
 - [Walkers see each other standing, with no change to the protocol](2026-11-29-walking-together.md)
 - [Visitors can walk: a first scene on foot](2026-11-29-walking-in-the-viewer.md)
 - [A walking body behind a replaceable physics engine](2026-11-29-walking-body-engine-seam.md)

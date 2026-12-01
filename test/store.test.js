@@ -307,3 +307,13 @@ describe('setTouch', () => {
     st().setTouch(false);
   });
 });
+
+describe('mouse look', () => {
+  it('keeps whether the mouse is captured and whether the cross is on something to click', () => {
+    expect([st().mouseLook, st().aim]).toEqual([false, false]);
+    st().setMouseLook(true); st().setAim(1);
+    expect([st().mouseLook, st().aim]).toEqual([true, true]);
+    st().setMouseLook(false); st().setAim(false);
+    expect([st().mouseLook, st().aim]).toEqual([false, false]);
+  });
+});

@@ -48,9 +48,26 @@ In a scene with `camera.walk`, taking the camera by hand (`free` in the store) w
 - **Each frame** (`stride`). The gaze turns as in free fly (`turn`, shared with `steer`). `walkInput` turns the held keys, the touch stick and the gaze's yaw into a direction on the floor; the walker steps the engine and gives back where the eyes are, which is where the camera goes.
 - **What does nothing on foot.** `Q` and `E`, the wheel, a pinch and a two-finger drag. A walker is always stopped by what is solid, whatever `camera.collide` says.
 - **Leaving.** Choosing a stop flies there from where the eyes are, as from free fly.
+- **Mouse look.** While on foot the mouse is captured with the browser's pointer lock, so it turns the gaze without a button held; see below.
 - `runtime.walk` holds whether the body stands and the solid under its feet, for other code to read.
 
 Until the engine has loaded, or in a room with no floor to stand on, the visitor only looks around.
+
+### Mouse look
+
+`wantsMouseLook` (`src/lib/mouseLook.js`) says when the mouse should be captured: the visitor is on foot in a walked scene, their last press was not a finger, and no screen is zoomed into, the options are closed and no question waits for an answer. It is never true in the editor.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Capturing | `src/ui/useInput.js` | Calls `requestPointerLock()` on the canvas on the key press that starts a walk, and on a click on nothing in the room (`onPointerMissed` in `src/App.jsx`, when press and release are within 6 px). A refused request is ignored: a drag still looks |
+| Releasing | `src/ui/useInput.js` | A store subscription calls `exitPointerLock()` as soon as `wantsMouseLook` is false; the window losing focus does the same. `Esc` is the browser's own |
+| After `Esc` | `src/ui/useInput.js` | Only a click captures again, not a key, so a visitor who wants the cursor keeps it while walking on |
+| Looking | `src/ui/useInput.js` | Mouse movement is added to `runtime.fly.look`, the path a middle-button drag uses; `runtime.mouse` is held at the middle, so the parallax does not drift |
+| The cross | `src/ui/Crosshair.jsx` | A cross in the middle of the canvas while `mouseLook` is set in the store; a ring while `aim` is set |
+| Hover and click | `AimAtCentre` in `src/scene/Experience.jsx` | Replaces react-three-fiber's `events.compute` so rays are cast from the middle of the view, and asks for the hover again ten times a second, because the room moves under the cross while the mouse is still |
+| `aim` | `pointing` in `src/scene/core.js` | Hotspots and markers call it on hover: it sets the hand cursor as before, and the store's `aim` |
+
+The canvas is what gets captured, not `#stage`, so pointer events still bubble to react-three-fiber's listeners and the room's own click handlers run unchanged.
 
 ## Every frame
 

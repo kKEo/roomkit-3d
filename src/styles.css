@@ -250,6 +250,13 @@ html:not(.editing) #stage { -webkit-user-select: none; user-select: none; -webki
 html.touch:not(.editing) .zdir { display: block }
 html.touch:not(.editing) .fsbtn { display: grid }
 /* on foot: a stick under the left thumb, a jump button under the right */
+/* the cross that stands in for the cursor while the mouse is captured (on foot in a walked scene) */
+.crosshair { position: fixed; z-index: 6; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none; opacity: .9;
+  background:
+    linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat,
+    linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) }
+.crosshair.hot { background: none; border: 2px solid var(--accent); border-radius: 50%; box-shadow: var(--glow) }
 .walkpad { display: none }
 html.touch:not(.editing) .walkpad { display: block }
 .walkstick, .walkjump { position: fixed; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 6; border: 1px solid var(--accent); background: rgba(0,0,0,.45); color: var(--accent); border-radius: 50%; touch-action: none; -webkit-user-select: none; user-select: none }

@@ -56,7 +56,8 @@ This page lists every word of the interface a scene can replace through `scene.j
 | `hintTouch` | `tap a marker or a number to go there, tap a screen to look closer, drag to look around, pinch to move` | the bottom hint on a touchscreen |
 | `hintNoFlyTouch` | `tap a marker or a number to go there, swipe for the next area, tap a screen to look closer` | the same when the scene sets `camera.freeFly: false` |
 | `flyHintTouch` | `drag — look around, pinch — forward / back, two fingers — slide, tap a marker or a number to go there` | bottom hint while flying freely on a touchscreen |
-| `walkHint` | `[W][A][S][D] walk, [Shift] run, [Space] jump, drag — look, [1]–[{keys}] areas, [0] whole room` | bottom hint while walking, in a scene with `camera.walk` |
+| `walkHint` | `[W][A][S][D] walk, [Shift] run, [Space] jump, drag — look, click the room to look with the mouse, [1]–[{keys}] areas` | bottom hint while walking, in a scene with `camera.walk`, when the mouse is not captured |
+| `walkHintLook` | `[W][A][S][D] walk, [Shift] run, [Space] jump, mouse — look, click — use what the cross is on, [Esc] free the mouse` | the same while the mouse is captured and the cross shows |
 | `walkHintTouch` | `stick — walk, push it all the way to run, drag — look around, tap a marker or a number to go there` | the same on a touchscreen |
 | `hintWalk` | as `hint`, ending `[W][A][S][D] walk` | bottom hint at a stop in a scene with `camera.walk` |
 | `hintWalkTouch` | `tap a marker or a number to go there, tap a screen to look closer, drag to look around, push the stick to walk` | the same on a touchscreen |

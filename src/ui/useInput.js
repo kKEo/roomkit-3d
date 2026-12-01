@@ -3,6 +3,7 @@ import { useStore, runtime, viewRect } from '../state/store.js';
 import { coarsePointer } from '../lib/env.js';
 import { createGestures } from '../lib/touch.js';
 import { isPinch, wheelFly, pinchDelta } from '../lib/wheel.js';
+import { wantsMouseLook } from '../lib/mouseLook.js';
 
 /** Id of the POI named by the #hash, or null (the room overview) when there is none or it is unknown. */
 export function poiIdFromHash() {
@@ -24,6 +25,11 @@ const ARROW_DIR = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arrow
  * touchpad, looks around the same way, and a pinch on a touchpad moves forward or back (src/lib/wheel.js). Where
  * the scene has free flight off there is nothing to steer, so a drag swipes between stops. The editor keeps the
  * swipe as well and never learns about touch: its page has its own controls.
+ *
+ * On foot in a walked scene the mouse is captured (pointer lock, src/lib/mouseLook.js): it looks around without a
+ * button held, and a cross stands in for the cursor (src/ui/Crosshair.jsx). The key that starts the walk captures
+ * it, and so does a click in the room; Esc lets it go (the browser's doing), and so does anything that needs the
+ * cursor. After Esc only a click captures it again, so the visitor who wants the cursor keeps it.
  */
 export function useInput(stageRef, enabled) {
   useEffect(() => {
@@ -36,6 +42,28 @@ export function useInput(stageRef, enabled) {
     // fingers and the dragging mouse fly the camera here; false where they swipe between stops instead
     const fingersFly = () => !editing && canFly();
     if (!editing && coarsePointer) st().setTouch(true);
+
+    // mouse look: the canvas is what the browser captures the mouse to, so the room's own click handling still hears it
+    const wants = () => wantsMouseLook(st(), { editing });
+    const canvas = () => stage.querySelector('canvas');
+    let letGo = false; // the visitor freed the mouse with Esc: only a click captures it again
+    // asked for by the key that starts a walk, and by a click on nothing in the room (App's onPointerMissed)
+    const capture = () => {
+      const el = canvas();
+      if (!el?.requestPointerLock || document.pointerLockElement === el || !wants()) return;
+      try { Promise.resolve(el.requestPointerLock()).catch(() => {}); } catch { /* refused: a drag still looks */ }
+    };
+    const release = () => { if (document.pointerLockElement && document.pointerLockElement === canvas()) document.exitPointerLock(); };
+    const onLock = () => {
+      const on = !!document.pointerLockElement && document.pointerLockElement === canvas();
+      if (!on && st().mouseLook && wants()) letGo = true;
+      if (on) { letGo = false; gestures.cancel(); runtime.mouse.x = runtime.mouse.y = 0; }
+      // the cursor is back wherever it was left: what the cross was on is no longer pointed at
+      if (!on) { st().setAim(false); document.body.style.cursor = ''; }
+      st().setMouseLook(on);
+    };
+    // anything that needs the cursor (a flight to a stop, a screen, the options, a question) gives it back
+    const unsubscribe = useStore.subscribe(() => { if (!wants()) { letGo = false; release(); } });
 
     const onKey = e => {
       if (e.key === 'Escape') {
@@ -73,7 +101,7 @@ export function useInput(stageRef, enabled) {
       }
       const { fly } = runtime;
       fly.slow = e.shiftKey;
-      if (FLY_KEYS.has(e.code) && canFly()) { fly.keys.add(e.code); st().freeFly(); return; }
+      if (FLY_KEYS.has(e.code) && canFly()) { fly.keys.add(e.code); st().freeFly(); if (!letGo && !e.repeat) capture(); return; }
       const n = st().pois.length;
       if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) { e.preventDefault(); st().next(); }
       else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); st().prev(); }
@@ -88,6 +116,7 @@ export function useInput(stageRef, enabled) {
     const onBlur = () => {
       runtime.fly.keys.clear(); runtime.fly.slow = false;
       gestures.cancel();
+      release();
       const t = runtime.fly.touch;
       t.look.x = t.look.y = t.pan.x = t.pan.y = t.pinch = 0;
       runtime.fly.slide = 0;
@@ -112,6 +141,8 @@ export function useInput(stageRef, enabled) {
 
     const onMove = e => {
       if (e.pointerType === 'touch') { runtime.touch = true; return; }
+      // captured: the mouse turns the view, and the view's middle is where it points
+      if (st().mouseLook) { runtime.fly.look.x += e.movementX; runtime.fly.look.y += e.movementY; runtime.mouse.x = runtime.mouse.y = 0; return; }
       if (looking && !st().zoom) { st().freeFly(); runtime.fly.look.x += e.movementX; runtime.fly.look.y += e.movementY; }
       const { left, top, width, height } = viewRect();
       runtime.mouse.x = ((e.clientX - left) / width) * 2 - 1;
@@ -149,6 +180,8 @@ export function useInput(stageRef, enabled) {
 
     let down = null, looking = false;
     const onDown = e => {
+      if (st().mouseLook) return; // captured: a press is a click at the cross, never a drag
+      runtime.press = e.pointerType !== 'touch' && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
       if (fingersFly() && (e.pointerType === 'touch' || e.button === 0)) { gestures.down(e.pointerId, e.clientX, e.clientY); return; }
       if (e.button === 1 && canFly()) {
         // middle button looks around: no autoscroll or paste, and keep the drag when the pointer leaves the canvas
@@ -178,6 +211,8 @@ export function useInput(stageRef, enabled) {
     addEventListener('pointermove', onMove);
     addEventListener('pointerdown', onAnyDown, true);
     addEventListener('hashchange', onHash);
+    document.addEventListener('pointerlockchange', onLock);
+    stage.addEventListener('roomkit:capture', capture);
     stage.addEventListener('pointerdown', onDown);
     stage.addEventListener('pointerup', onUp);
     stage.addEventListener('lostpointercapture', onLost);
@@ -195,6 +230,9 @@ export function useInput(stageRef, enabled) {
       removeEventListener('pointermove', onMove);
       removeEventListener('pointerdown', onAnyDown, true);
       removeEventListener('hashchange', onHash);
+      document.removeEventListener('pointerlockchange', onLock);
+      stage.removeEventListener('roomkit:capture', capture);
+      unsubscribe(); release(); st().setMouseLook(false);
       stage.removeEventListener('pointerdown', onDown);
       stage.removeEventListener('pointerup', onUp);
       stage.removeEventListener('lostpointercapture', onLost);

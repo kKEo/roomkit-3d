@@ -25,13 +25,17 @@ Worst case, everyone free-flying at once: 99 × 13 bytes × 10 ticks ≈ 13 kB/s
 
 ### Poses are drawn slightly in the past
 
-A peer's pose samples are interpolated 150 ms behind arrival (`src/scene/Avatars.jsx`), so there is always a next sample to move towards and an uneven network shows as a small delay rather than jitter. A visitor never sees their own avatar, and the server never corrects the local camera.
+A peer's pose samples are interpolated 150 ms behind arrival (`src/scene/Avatars.jsx`), so there is always a next sample to move towards and an uneven network shows as a small delay rather than jitter. The figure is then not put on that spot but follows it (`stepRide`, `src/lib/ride.js`): each frame it closes part of the gap, with a speed that changes smoothly, so after a late or lost pose it glides from where it was last drawn to where the visitor now is, about a tenth of a second further behind. Only a visitor seen for the first time is put straight on the spot. A visitor never sees their own avatar, and the server never corrects the local camera.
 
 ### Visitors on foot
 
 In a scene visitors walk in (`camera.walk`), walking is flying by hand as far as the network goes: a `free` intent, then eye poses on the same binary channel, at most 15 a second and none while the visitor stands still. Nothing in the protocol changed, and a server from before walking works.
 
-What changes is the figure. Every page of an event has the same scene, so each page knows the scene is walked in and how tall a walker is. `avatarShape` (`src/scene/Avatars.jsx`) then draws a person's height: the head at the eyes and a body that reaches `camera.walk.eye` below them, which is the floor for a visitor on foot and the top of a bench for one standing on it. A jump of 0.6 s arrives as five or six poses (the server relays ten a second) and is drawn 150 ms late; measured, a jump that peaks at 2.44 m was drawn up to 2.39 m.
+What changes is the figure. Every page of an event has the same scene, so each page knows the scene is walked in and how tall a walker is. `avatarShape` (`src/scene/Avatars.jsx`) then draws a person riding a segway (`src/scene/segway.js`): the head at the eyes, the feet on the deck and the wheels `camera.walk.eye` below the eyes, which is the floor for a visitor on foot and the top of a bench for one standing on it. The rider and the head take the visitor's colour, the machine is grey. The scene has no lights, so the parts carry their shading as vertex colours, and each part is one instanced mesh for all visitors.
+
+The figure leans with its speed, which no message carries: `stepRide` takes it from how fast the figure follows its poses, along the way it faces. Forward leans it forward, backward leans it back, up to 15° at 3.5 m/s and faster, about the axle, so the wheels stay on the floor; a step sideways leans nothing. The wheels turn with the distance rolled. With *reduced motion* set in the system the figure stays upright and its wheels still.
+
+A jump of 0.6 s arrives as five or six poses (the server relays ten a second) and is drawn 150 ms late. Height follows faster than the place on the floor, so a jump keeps at least 85% of its rise (`test/ride.test.js`).
 
 Visitors do not bump into each other. Each page sees the others 150 ms in the past, so two pages would not agree on who pushed whom.
 

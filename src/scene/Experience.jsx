@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '../state/store.js';
 import { WorldContext, PoiContext } from './core.js';
 import { createMaterials } from './materials/hatch.js';
@@ -43,6 +43,27 @@ function PoiObjects({ poi }) {
   );
 }
 
+/**
+ * While the mouse is captured (src/lib/mouseLook.js) it has no place on the page, so hover and click are cast from
+ * the middle of the view, where the cross is. The room moves under the cross as the visitor walks, so what is
+ * hovered is asked again a few times a second, not only when the mouse moves.
+ */
+function AimAtCentre() {
+  const on = useStore(s => s.mouseLook);
+  const events = useThree(s => s.events);
+  const setEvents = useThree(s => s.setEvents);
+  const n = useRef(0);
+  useEffect(() => {
+    if (!on) return undefined;
+    const compute = events.compute;
+    setEvents({ compute: (event, state) => { state.pointer.set(0, 0); state.raycaster.setFromCamera(state.pointer, state.camera); } });
+    return () => setEvents({ compute });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, setEvents]);
+  useFrame(() => { if (on && ++n.current % 6 === 0) events.update?.(); });
+  return null;
+}
+
 export function Experience() {
   const scene = useStore(s => s.scene);
   const pois = useStore(s => s.pois);
@@ -65,6 +86,7 @@ export function Experience() {
       <Ticker world={world} />
       <Telemetry />
       <CameraRig />
+      <AimAtCentre />
       <Room />
       {scene.decor.map((o, i) => <PlacedObject key={i} slot={i} object={o} editKey={`decor:${i}`} />)}
       {pois.map(p => <PoiObjects key={p.id} poi={p} />)}

@@ -117,13 +117,22 @@ Some scenes are walked in instead of flown through. In those, the same keys put 
 | Walk | `W` `A` `S` `D` |
 | Run | hold `Shift` |
 | Jump | `Space` |
-| Look around | drag across the room |
+| Look around | move the mouse |
+| Use something in the room | point the cross at it and click |
+| Get the cursor back | `Esc` |
 | Go back to a stop | a number key, an arrow key, or a click on a marker |
+
+When you start walking, the cursor disappears and a small cross appears in the middle of the view. Moving the mouse now turns your head, with no button held.
+
+- The cross shows what a click will act on. It turns into a ring over a marker or a button in the room.
+- `Esc` gives the cursor back, for the buttons at the top of the page. You can still look around by dragging. Click an empty part of the room to hide the cursor again.
+- Going to a stop, looking closer at a screen and opening the options give the cursor back by themselves.
+- If your browser does not hide the cursor when you start walking, click the room once.
 
 - You walk onto anything up to about knee height (30 cm) without jumping, and you can jump onto things up to about 80 cm.
 - A locked doorway stops you until its lock opens.
 - On a phone or tablet a stick appears at the bottom left and a jump button at the bottom right. Push the stick to walk, all the way to run.
-- In a shared room the others see you as a figure of a person's height that walks and jumps as you do. You can walk through each other.
+- In a shared room the others see you as a person on a segway, in your colour, that rolls and jumps as you do. It leans forward while you go forward and back while you go backward. You can walk through each other.
 
 Whether a scene is walked in is set by the person who made it, with `camera.walk` in `scene.json`.
 

@@ -28,6 +28,12 @@ export const SlotContext = createContext(null);
 /** The editor's tree key of the placed object around (src/editor/tree.js), or null: its screens tell the editor which one was clicked. */
 export const EditKeyContext = createContext(null);
 
+/** Something a click would act on is under the pointer (or no longer): a hand cursor, and the cross as a ring. */
+export function pointing(on) {
+  document.body.style.cursor = on ? 'pointer' : '';
+  useStore.getState().setAim(on);
+}
+
 /**
  * Pointer handlers for a named hotspot: a hand cursor, `hot` while hovered, and the bound
  * action dispatched on click (not on a drag). Empty when the scene binds nothing to it, and in the editor's select mode.
@@ -43,8 +49,8 @@ export function useHotspot(name) {
   return {
     hot,
     handlers: {
-      onPointerOver: e => { e.stopPropagation(); setHot(true); document.body.style.cursor = 'pointer'; },
-      onPointerOut: () => { setHot(false); document.body.style.cursor = ''; },
+      onPointerOver: e => { e.stopPropagation(); setHot(true); pointing(true); },
+      onPointerOut: () => { setHot(false); pointing(false); },
       onClick: e => { e.stopPropagation(); if (e.delta < 8) useStore.getState().dispatch(action); },
     },
   };

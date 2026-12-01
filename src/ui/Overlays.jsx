@@ -16,11 +16,13 @@ export function Hint() {
   const walk = useStore(s => !!s.scene.camera.walk);
   // a finger was the last thing pressed with: say what fingers do (the store only learns this in the viewer)
   const touch = useStore(s => s.touch);
+  // the mouse is captured (on foot): it looks around, and the cross is what a click acts on
+  const look = useStore(s => s.mouseLook);
   // nothing covers the bottom of the view: on a phone, where the panel is a sheet there, the hint only shows then
   const clear = useStore(s => !s.zoom && (s.shown == null || s.panelCollapsed));
   const text = touch
     ? (zoomed === 'video' ? ui.videoHintTouch : zoomed ? ui.zoomHintTouch : free ? (walk ? ui.walkHintTouch : ui.flyHintTouch) : canFly ? (walk ? ui.hintWalkTouch : ui.hintTouch) : ui.hintNoFlyTouch)
-    : (zoomed === 'video' ? ui.videoHint : zoomed ? ui.zoomHint : free ? (walk ? ui.walkHint : ui.flyHint) : canFly ? (walk ? ui.hintWalk : ui.hint) : ui.hintNoFly);
+    : (zoomed === 'video' ? ui.videoHint : zoomed ? ui.zoomHint : free ? (walk ? (look ? ui.walkHintLook : ui.walkHint) : ui.flyHint) : canFly ? (walk ? ui.hintWalk : ui.hint) : ui.hintNoFly);
   const parts = fmt(text, { total, keys: Math.min(total, 9) }).split(/(\[[^\]]+\])/);
   return (
     <div className={`hint${clear ? ' clear' : ''}`}>

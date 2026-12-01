@@ -7,25 +7,26 @@ import { syncClient, useSync } from '../net/sync.js';
 import { flightCurve, posAt } from '../lib/flight.js';
 import { dirOf } from '../net/protocol.js';
 import { EASE } from '../lib/easing.js';
+import { reducedMotion } from '../lib/env.js';
+import { stepRide } from '../lib/ride.js';
+import { segwayShape, headGeometry, riderGeometry, chassisGeometry, wheelsGeometry } from './segway.js';
 
 const MAX = 256;            // instances allocated
 const DRAWN = 120;          // at most this many avatars, the nearest ones, are drawn
 const BUFFER_MS = 150;      // poses are drawn this far in the past, so there is always a next sample to lerp to
 const NEAR = 0.6;           // an avatar this close to the camera is not drawn (it would fill the view)
 const HEAD = 0.16, BODY_H = 0.55, BODY_R = 0.17;
-const HUMAN_EYE = 1.6;      // the eye height the standing figure's proportions are given for
 
 /**
- * The figure drawn for a visitor: `{ head, bodyH, bodyR }`, the head's radius and the body's length and radius, in
- * metres; the head is centred on the visitor's eyes and the body hangs under it. In a scene that is flown in
- * (`walk` null) it is a head with a short body: a camera has no feet. In a scene visitors walk in (`camera.walk`)
- * the body reaches from the head down to the feet, `walk.eye` below the eyes, so a visitor on foot stands on the
- * floor. Every page of an event has the same scene, so this needs nothing from the network.
+ * The figure drawn for a visitor. In a scene that is flown in (`walk` null) it is `{ head, bodyH, bodyR }`, a head
+ * centred on the visitor's eyes with a short body under it: a camera has no feet. In a scene visitors walk in
+ * (`camera.walk`) it is a person riding a segway (`segwayShape`, which adds `deck`, `wheelR` and `track`): the
+ * wheels stand on the floor, `walk.eye` below the eyes. Every page of an event has the same scene, so this needs
+ * nothing from the network.
  */
 export function avatarShape(walk) {
   if (!walk) return { head: HEAD, bodyH: BODY_H, bodyR: BODY_R };
-  const k = walk.eye / HUMAN_EYE, head = 0.14 * k;
-  return { head, bodyH: walk.eye - head, bodyR: 0.2 * k };
+  return segwayShape(walk.eye);
 }
 const Z = new THREE.Vector3(0, 0, 1);
 
@@ -66,10 +67,14 @@ export function peerPose(peer, serverNow, now, room, out) {
   return true;
 }
 
+const X = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
+
 /**
- * The other visitors of the event: a head and a body per peer, one instanced mesh each, tinted with
- * the peer's colour, placed where that peer's camera is (flight replay or pose interpolation). In a scene visitors
- * walk in the figure is a person's height and stands on the floor (`avatarShape`).
+ * The other visitors of the event, one instanced mesh per part, placed where each peer's camera is (flight replay
+ * or pose interpolation) and tinted with the peer's colour. In a scene that is flown in a visitor is a head and a
+ * short body. In a scene visitors walk in it is a rider on a segway that stands on the floor (`avatarShape`),
+ * leans forward and back with its speed and turns its wheels. Either figure follows its peer smoothly
+ * (`stepRide`), so it glides from where it was last drawn to where the peer now is.
  * This visitor's own avatar is never drawn.
  */
 export function Avatars() {
@@ -77,32 +82,43 @@ export function Avatars() {
   const { room, theme } = useWorld();
   const walk = useStore(s => s.scene?.camera.walk ?? null);
   const shape = useMemo(() => avatarShape(walk), [walk]);
-  const heads = useRef(), bodies = useRef();
+  const riding = shape.deck != null;
+  const heads = useRef(), bodies = useRef(), chassis = useRef(), wheels = useRef();
   const color = useMemo(() => new THREE.Color(), []);
   const out = useMemo(() => ({ position: new THREE.Vector3(), dir: new THREE.Vector3(), tmp: new THREE.Vector3() }), []);
-  const m = useMemo(() => ({ mat: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1), p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), fwd: new THREE.Vector3() }), []);
+  const m = useMemo(() => ({ mat: new THREE.Matrix4(), q: new THREE.Quaternion(), turn: new THREE.Quaternion(), tilt: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1), p: new THREE.Vector3(), axle: new THREE.Vector3(), arr: [0, 0, 0] }), []);
   const materials = useMemo(() => {
     const head = new THREE.MeshBasicMaterial({ color: theme.accent, toneMapped: false, transparent: true, opacity: 0.9 });
     const body = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, opacity: 0.45, wireframe: true });
-    return { head, body };
+    // the rider and the machine carry their shading as vertex colours (src/scene/segway.js)
+    const solid = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, vertexColors: true });
+    return { head, body, solid };
   }, [theme.accent]);
-  useEffect(() => () => { materials.head.dispose(); materials.body.dispose(); }, [materials]);
+  useEffect(() => () => { materials.head.dispose(); materials.body.dispose(); materials.solid.dispose(); }, [materials]);
+  const geometries = useMemo(() => riding ? { head: headGeometry(shape), rider: riderGeometry(shape), chassis: chassisGeometry(shape), wheels: wheelsGeometry(shape) } : null, [riding, shape]);
+  useEffect(() => () => { if (geometries) for (const g of Object.values(geometries)) g.dispose(); }, [geometries]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const client = syncClient();
-    const H = heads.current, B = bodies.current;
+    const H = heads.current, B = bodies.current, C = chassis.current, W = wheels.current;
     if (!H || !B) return;
-    if (!client) { H.count = B.count = 0; return; }
+    if (!client) { H.count = B.count = 0; if (C) C.count = 0; if (W) W.count = 0; return; }
     const now = Date.now(), serverNow = client.serverNow();
+    const dt = Math.min(0.1, delta);
     const cam = runtime.camPos;
+    const motion = { lean: riding && !reducedMotion, wheelR: shape.wheelR };
     // where everyone is; with a crowd, only the nearest DRAWN get an avatar (the rest keep no `drawn`, so no label either)
     const placed = [];
     for (const peer of client.peers.values()) {
-      if (!peerPose(peer, serverNow, now, room, out)) { peer.drawn = null; continue; }
-      const dx = out.position.x - cam[0], dy = out.position.y - cam[1], dz = out.position.z - cam[2];
+      if (!peerPose(peer, serverNow, now, room, out)) { peer.drawn = peer.ride = null; continue; }
+      // the figure follows the peer rather than jumping to it; looking straight up or down keeps the heading it had
+      const flat = Math.hypot(out.dir.x, out.dir.z);
+      const yaw = flat > 1e-4 ? Math.atan2(out.dir.x, out.dir.z) : peer.ride?.yaw ?? 0;
+      const ride = peer.ride = stepRide(peer.ride, out.position.toArray(m.arr), yaw, dt, motion);
+      const dx = ride.p[0] - cam[0], dy = ride.p[1] - cam[1], dz = ride.p[2] - cam[2];
       const d2 = dx * dx + dy * dy + dz * dz;
       if (d2 < NEAR * NEAR) { peer.drawn = null; continue; }
-      peer.drawn = out.position.toArray(peer.drawn ?? []);
+      peer.drawn = out.position.fromArray(ride.p).toArray(peer.drawn ?? []);
       peer.dir = out.dir.toArray(peer.dir ?? []);
       peer.d2 = d2;
       placed.push(peer);
@@ -111,36 +127,61 @@ export function Avatars() {
     let n = 0;
     for (const peer of placed) {
       if (n >= MAX) break;
-      out.position.fromArray(peer.drawn); out.dir.fromArray(peer.dir);
-      // body: upright, turned the way the peer looks
-      m.fwd.set(out.dir.x, 0, out.dir.z).normalize();
-      m.q.setFromUnitVectors(Z, m.fwd.lengthSq() ? m.fwd : m.fwd.set(0, 0, 1));
-      m.p.copy(out.position); m.p.y -= shape.head + shape.bodyH / 2;
-      B.setMatrixAt(n, m.mat.compose(m.p, m.q, m.s));
+      const { ride } = peer;
+      out.position.fromArray(ride.p); out.dir.fromArray(peer.dir);
+      m.turn.setFromAxisAngle(UP, ride.yaw);
+      color.set(peer.color);
+      if (riding) {
+        // everything above the axle leans about it; the wheels stay on the floor and turn
+        m.axle.copy(out.position); m.axle.y -= walk.eye - shape.wheelR;
+        m.q.copy(m.turn).multiply(m.tilt.setFromAxisAngle(X, ride.lean));
+        m.p.set(0, -shape.wheelR, 0).applyQuaternion(m.q).add(m.axle);
+        m.mat.compose(m.p, m.q, m.s);
+        B.setMatrixAt(n, m.mat); C.setMatrixAt(n, m.mat);
+        W.setMatrixAt(n, m.mat.compose(m.axle, m.tilt.setFromAxisAngle(X, ride.spin).premultiply(m.turn), m.s));
+        // the head leans with the body, and the name tag follows it
+        out.position.set(0, walk.eye - shape.wheelR, 0).applyQuaternion(m.q).add(m.axle);
+        out.position.toArray(peer.drawn);
+      } else {
+        // body: upright, turned the way the peer looks
+        m.p.copy(out.position); m.p.y -= shape.head + shape.bodyH / 2;
+        B.setMatrixAt(n, m.mat.compose(m.p, m.turn, m.s));
+      }
       // head: looks along the gaze
       m.q.setFromUnitVectors(Z, out.dir);
       H.setMatrixAt(n, m.mat.compose(out.position, m.q, m.s));
-      color.set(peer.color);
       H.setColorAt(n, color); B.setColorAt(n, color);
       n++;
     }
-    H.count = B.count = n;
-    if (n) {
-      H.instanceMatrix.needsUpdate = B.instanceMatrix.needsUpdate = true;
-      if (H.instanceColor) H.instanceColor.needsUpdate = true;
-      if (B.instanceColor) B.instanceColor.needsUpdate = true;
+    for (const mesh of [H, B, C, W]) {
+      if (!mesh) continue;
+      mesh.count = n;
+      if (!n) continue;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   });
 
   if (!active) return null;
   return (
     <group>
-      <instancedMesh ref={heads} args={[undefined, undefined, MAX]} material={materials.head} frustumCulled={false}>
-        <sphereGeometry args={[shape.head, 12, 10]} />
-      </instancedMesh>
-      <instancedMesh ref={bodies} args={[undefined, undefined, MAX]} material={materials.body} frustumCulled={false}>
-        <capsuleGeometry args={[shape.bodyR, shape.bodyH - 2 * shape.bodyR, 3, 8]} />
-      </instancedMesh>
+      {riding ? (
+        <>
+          <instancedMesh key="head" ref={heads} args={[geometries.head, materials.solid, MAX]} frustumCulled={false} />
+          <instancedMesh key="rider" ref={bodies} args={[geometries.rider, materials.solid, MAX]} frustumCulled={false} />
+          <instancedMesh ref={chassis} args={[geometries.chassis, materials.solid, MAX]} frustumCulled={false} />
+          <instancedMesh ref={wheels} args={[geometries.wheels, materials.solid, MAX]} frustumCulled={false} />
+        </>
+      ) : (
+        <>
+          <instancedMesh key="ball" ref={heads} args={[undefined, undefined, MAX]} material={materials.head} frustumCulled={false}>
+            <sphereGeometry args={[shape.head, 12, 10]} />
+          </instancedMesh>
+          <instancedMesh key="body" ref={bodies} args={[undefined, undefined, MAX]} material={materials.body} frustumCulled={false}>
+            <capsuleGeometry args={[shape.bodyR, shape.bodyH - 2 * shape.bodyR, 3, 8]} />
+          </instancedMesh>
+        </>
+      )}
     </group>
   );
 }

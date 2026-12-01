@@ -45,7 +45,14 @@ Open `?scene=walkabout`, a human-sized scene with `camera.walk`.
 | Keep holding `W` into the bench | the view stops just short of the bench and stays there |
 | Step back, hold `W` and press `Space` | a jump of under a second; with a short run-up you land on the bench and stand 45 cm higher. Holding `Space` jumps once |
 | `Shift` + `W` | running, nearly twice as fast |
-| `A`, `S`, `D`; then drag with the mouse | sideways and back along the floor; the drag turns the view and walking follows where you look. Looking up or down does not change the speed or lift you |
+| `A`, `S`, `D`; then move the mouse | sideways and back along the floor; the mouse turns the view and walking follows where you look. Looking up or down does not change the speed or lift you |
+| At a stop, with a mouse, press `W` | the cursor disappears and a small cross shows in the middle of the view; the hint says the mouse looks and `Esc` frees it. Moving the mouse turns the view with no button held |
+| Point the cross at the marker of another stop | the cross turns into a ring; click and the camera flies to that stop, the cursor returns and the cross goes |
+| `Esc` while the cross shows | the cursor returns and the cross goes; `W` still walks and does not hide the cursor again; a drag looks around |
+| After `Esc`, drag in the room, then click an empty part of it | the drag only looks; the click hides the cursor and brings the cross back |
+| While the cross shows, press a number key | the camera flies to that stop and the cursor is back for its panel; walking on from there hides it again |
+| Switch to another window and back while the cross shows | the cursor is back and no key is stuck; a click in the room captures the mouse again |
+| The same in a scene that is flown in (`?scene=loft`), and on a touchscreen | no cross, the cursor stays; dragging looks as before |
 | `Q`, `E`, the wheel, a pinch | nothing moves |
 | `S` from the Hall stop | you back through the doorway into the south room; beside the doorway the wall stops you and you slide along it |
 | At the Steps stop, walk at the first step and keep going | you climb the three steps without jumping and stand on the platform; walking off its side drops you to the floor |
@@ -295,7 +302,7 @@ Needs `make server` running next to `make dev`. Open the same event in two brows
 
 1. The header shows **2 online** in both. Options → Online lists both names; change yours and the other browser's list follows.
 2. Fly between stops in one browser: the other sees an avatar (head, body, name tag) glide along the same arc and settle where that camera is. Zoom into a screen and back: the avatar moves to the screen and returns.
-3. Free flight (WASD) in one browser: the avatar follows at about 150 ms behind, without stutter. Stop moving: no traffic (the `net` line of the performance overlay shows ↑ near 0).
+3. Free flight (WASD) in one browser: the avatar follows about a quarter of a second behind, without stutter or jumps. Stop moving: no traffic (the `net` line of the performance overlay shows ↑ near 0).
 4. In the booth, click the lever on the control desk: the console lights go out in both browsers. Reload one: still out.
 5. On the big screen, pause the film and seek: the other browser's film pauses at the same second; play again: both run in step (within a second).
 6. Stop the server for 10 seconds and start it again: the badge turns amber (*reconnecting*), then green; the avatars come back; the state is kept when the server was started with `STATE_DIR`.
@@ -309,14 +316,19 @@ Open `http://localhost:5180/?scene=walkabout&event=demo` in two browsers.
 
 | Try | Expect |
 | --- | --- |
-| Look at the other visitor while both are at stops | a figure of a person's height, head at eye level, standing on the floor |
-| Walk in one browser | in the other the figure walks over the floor, about 150 ms behind, feet on the ground the whole way |
+| Look at the other visitor while both are at stops | a person of a person's height on a segway, upright: head at eye level, hands on the bar, wheels on the floor; rider and head in that visitor's colour, the machine grey |
+| Walk forward in one browser (`W`) | in the other the figure rolls over the floor, about a quarter of a second behind, wheels on the ground and turning, and leans forward; faster with `Shift`, and the lean grows, to about 15° |
+| Walk backward (`S`) | the figure leans back |
+| Stop | it comes upright within half a second |
+| Step sideways (`A`, `D`) | it moves without leaning |
+| Pull the network cable of the walking browser for a second, or throttle it in the developer tools | the figure stops, then glides to where the visitor now is; it never jumps there |
+| The same with *reduced motion* set in the system of the watching browser | the figure moves but stays upright, wheels still |
 | Jump in one browser | the figure rises and lands in the other |
 | Jump onto the bench in one browser | the figure stands on the bench in the other, not in it |
 | Stand still | no traffic for that visitor (the `net` line of the performance overlay) |
 | Open a third browser while one visitor stands somewhere off the stops | the newcomer sees that figure where it stands |
 | Walk through the other visitor | nothing stops you: visitors do not bump into each other |
-| The same event in a scene that is flown in (`?scene=loft&event=demo`) | the short figure as before: a head with a body under it, floating where the camera is |
+| The same event in a scene that is flown in (`?scene=loft&event=demo`) | the short figure as before: a head with a body under it, floating where the camera is, no segway and no lean |
 
 ## Escape room: locks and puzzles
 
