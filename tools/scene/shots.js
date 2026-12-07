@@ -1,4 +1,5 @@
 import { mkdir, readFile, stat } from 'node:fs/promises';
+import { createServer as createHttpServer } from 'node:http';
 import { dirname, join, resolve, sep } from 'node:path';
 import { loadScene, SCENES } from './load.js';
 import { sheetHtml, viewNames, viewPose } from '../../src/lib/still.js';
@@ -14,6 +15,13 @@ import { objectBox } from '../../src/lint/geometry.js';
  * reduced motion, asks `window.__roomkit` for each view and takes the picture when that view has settled.
  * It needs Playwright's Chromium (`npx playwright install chromium`). The pictures are for looking, not for
  * comparing pixel by pixel: the rain on screens and the hatching's scan band differ from frame to frame.
+ *
+ * Two options are for pictures of a scene somebody else wrote, taken where nothing can be written but the picture:
+ * - `built`: the viewer as `npm run build` left it in dist/ is served as plain files, in place of a Vite server
+ *   that compiles the app again and keeps a cache in the repository.
+ * - `apart`: the scene is not loaded in this process, so none of its own code runs in it (see tools/scene/apart.js
+ *   for why that matters). The stops are read from the scene's JSON files as they are written; whether the scene
+ *   can be shown at all is for the page to say. The scene's code does run in the page: that is what draws it.
  */
 
 const REPO = join(import.meta.dirname, '..', '..');
@@ -36,6 +44,45 @@ const scenesFrom = root => ({
   },
 });
 
+const oneLine = (v, max = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/**
+ * A scene's title and stops (`[{ id, label }]`) from its files alone: scene.json's `poi` list and each stop file's
+ * `id` and `label`. Nothing is built and no module is imported. A file that cannot be read is left out: the page
+ * says what is wrong with the scene.
+ */
+export async function stopsFromFiles(dir) {
+  const read = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
+  let scene;
+  try { scene = await read('scene.json'); } catch (e) { throw new Error(`scene.json cannot be read: ${e.code === 'ENOENT' ? 'file not found' : e.message}`); }
+  const pois = [];
+  for (const path of Array.isArray(scene?.poi) ? scene.poi.filter(p => typeof p === 'string' && !p.split(/[\\/]/).includes('..')).slice(0, 60) : []) {
+    try {
+      const poi = await read(path);
+      if (typeof poi?.id === 'string' && /^[\w-]{1,60}$/.test(poi.id)) pois.push({ id: poi.id, label: oneLine(poi.label ?? poi.id) });
+    } catch { /* the page reports a stop it cannot load */ }
+  }
+  return { title: oneLine(scene?.title ?? ''), pois };
+}
+
+const MORE_MIME = { wasm: 'application/wasm', ico: 'image/x-icon', map: 'application/json' };
+
+/** The built viewer (dist/) as plain files on a free port, with `/scenes/…` from `scenes`. Resolves to `{ base, close }`. */
+async function serveBuilt(dist, scenes) {
+  if (!(await stat(join(dist, 'index.html')).then(s => s.isFile(), () => false))) throw new Error('there is no built viewer in dist/: run `npm run build` first, or leave out --built');
+  const under = (root, path) => { const file = resolve(root, `.${path}`); return file === root || file.startsWith(root + sep) ? file : null; };
+  const server = createHttpServer(async (req, res) => {
+    let path;
+    try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { path = null; }
+    const file = path == null ? null : path.startsWith('/scenes/') ? under(scenes, path.slice('/scenes'.length)) : under(dist, path === '/' ? '/index.html' : path);
+    if (!file || !(await stat(file).then(s => s.isFile(), () => false))) { res.writeHead(404).end(); return; }
+    const ext = file.split('.').pop().toLowerCase();
+    res.writeHead(200, { 'Content-Type': MORE_MIME[ext] ?? mimeOf(file), 'Cache-Control': 'no-store' }).end(await readFile(file));
+  });
+  await new Promise((done, fail) => server.once('error', fail).listen(0, '127.0.0.1', done));
+  return { base: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise(done => { server.closeAllConnections?.(); server.close(done); }) };
+}
+
 /** Where a scene's sheet goes unless told otherwise; the folder is not under version control. */
 export const defaultOut = name => join(REPO, 'tools', 'scene', 'out', `${name}.png`);
 
@@ -45,22 +92,28 @@ export const defaultOut = name => join(REPO, 'tools', 'scene', 'out', `${name}.p
  * threw (a prefab that failed to render, for one), `notes` what `measure` found. Rejects when the scene has
  * config errors, a view is not one, or the browser cannot be started.
  */
-export async function takeShots(name, { views = null, size = [640, 360], out = defaultOut(name), measure = false } = {}) {
+export async function takeShots(name, { views = null, size = [640, 360], out = defaultOut(name), measure = false, apart = false, built = false } = {}) {
   const t0 = Date.now();
-  const loaded = await loadScene(name);
-  if (!loaded.scene || loaded.errors.length) throw new Error(`${name} has config errors; run: node tools/scene.js check ${name}`);
-  const wanted = views?.length ? views : viewNames(loaded.pois).filter(v => v !== 'top');
-  for (const v of wanted) { const p = viewPose(v, loaded.scene, loaded.pois); if (p.error) throw new Error(p.error); }
-  const label = v => { const i = loaded.pois.findIndex(p => p.id === v); return i < 0 ? v : `${i + 1} ${v}: ${loaded.pois[i].label}`; };
+  if (apart && measure) throw new Error('--measure holds the drawn parts against what the scene\'s own types declare, which needs the scene loaded here: leave out --apart, or --measure');
+  // Apart, the scene's files are read as text and nothing of the scene runs in this process.
+  const loaded = apart ? null : await loadScene(name);
+  if (loaded && (!loaded.scene || loaded.errors.length)) throw new Error(`${name} has config errors; run: node tools/scene.js check ${name}`);
+  const stops = loaded ? { title: loaded.scene.title, pois: loaded.pois } : await stopsFromFiles(join(SCENES, name));
+  const wanted = views?.length ? views : viewNames(stops.pois).filter(v => v !== 'top');
+  if (loaded) for (const v of wanted) { const p = viewPose(v, loaded.scene, loaded.pois); if (p.error) throw new Error(p.error); }
+  const label = v => { const i = stops.pois.findIndex(p => p.id === v); return i < 0 ? v : `${i + 1} ${v}: ${stops.pois[i].label}`; };
 
   let chromium, createServer;
-  try { ({ chromium } = await import('playwright')); ({ createServer } = await import('vite')); } catch (e) { throw new Error(`pictures need Playwright and Vite from the dev dependencies (npm install): ${e.message}`); }
-  const server = await createServer({ root: REPO, logLevel: 'error', server: { port: 0, host: '127.0.0.1', open: false }, plugins: SCENES === DEFAULT_SCENES ? [] : [scenesFrom(SCENES)] });
-  let browser;
+  try { ({ chromium } = await import('playwright')); } catch (e) { throw new Error(`pictures need Playwright from the dev dependencies (npm install): ${e.message}`); }
+  if (!built) try { ({ createServer } = await import('vite')); } catch (e) { throw new Error(`pictures need Vite from the dev dependencies (npm install), or the built viewer (--built): ${e.message}`); }
+  const vite = built ? null : await createServer({ root: REPO, logLevel: 'error', server: { port: 0, host: '127.0.0.1', open: false }, plugins: SCENES === DEFAULT_SCENES ? [] : [scenesFrom(SCENES)] });
+  let browser, files;
+  // A container has no room for Chromium's own sandbox or its shared memory: what it needs there is named in the environment.
+  const more = (process.env.ROOMKIT_CHROMIUM_FLAGS ?? '').split(/\s+/).filter(Boolean);
   try {
-    await server.listen();
-    const base = server.resolvedUrls.local[0];
-    try { browser = await chromium.launch({ args: CHROMIUM }); } catch (e) { throw new Error(`could not start Chromium (npx playwright install chromium): ${e.message.split('\n')[0]}`); }
+    if (vite) await vite.listen(); else files = await serveBuilt(join(REPO, 'dist'), SCENES);
+    const base = vite ? vite.resolvedUrls.local[0] : files.base;
+    try { browser = await chromium.launch({ args: [...CHROMIUM, ...more] }); } catch (e) { throw new Error(`could not start Chromium (npx playwright install chromium): ${e.message.split('\n')[0]}`); }
     const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
@@ -82,7 +135,7 @@ export async function takeShots(name, { views = null, size = [640, 360], out = d
     const notes = measure ? compare(loaded, await page.evaluate(() => window.__roomkit.measure())) : [];
 
     const sheet = await context.newPage();
-    await sheet.setContent(sheetHtml(`${name}: ${loaded.scene.title}`, frames, size), { waitUntil: 'load' });
+    await sheet.setContent(sheetHtml(`${name}: ${stops.title}`, frames, size), { waitUntil: 'load' });
     await sheet.evaluate(() => Promise.all([...document.images].map(i => i.decode())));
     const width = await sheet.evaluate(() => document.body.offsetWidth), height = await sheet.evaluate(() => document.body.offsetHeight);
     await sheet.setViewportSize({ width, height });
@@ -91,7 +144,8 @@ export async function takeShots(name, { views = null, size = [640, 360], out = d
     return { file: out, frames: frames.map(({ view, label: l }) => ({ view, label: l })), errors: [...new Set(errors)], notes, ms: Date.now() - t0, width, height };
   } finally {
     await browser?.close();
-    await server.close();
+    await vite?.close();
+    await files?.close();
   }
 }
 

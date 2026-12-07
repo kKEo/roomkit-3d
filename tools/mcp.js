@@ -137,9 +137,11 @@ export function createServer() {
       scene, views: z.array(z.string()).optional().describe('which views: "overview", "top", a stop\'s id, or a pose "x,y,z,tx,ty,tz"; default the overview and every stop'),
       width: z.number().int().min(160).max(1920).default(640).describe('one frame\'s width in pixels'), height: z.number().int().min(90).max(1080).default(360),
       measure: z.boolean().default(false).describe('also hold every object\'s drawn parts against the box its type declares'),
+      apart: z.boolean().default(false).describe('for a scene somebody else wrote: read its stops from its files and run none of its code in this server'),
+      built: z.boolean().default(false).describe('serve the viewer as `npm run build` left it in dist/, in place of a development server'),
     },
   }, async a => {
-    const r = await cmds.shots({ scene: a.scene, views: a.views ?? null, size: [a.width, a.height], measure: a.measure });
+    const r = await cmds.shots({ scene: a.scene, views: a.views ?? null, size: [a.width, a.height], measure: a.measure, apart: a.apart, built: a.built });
     return r.file ? { ...r, image: (await readFile(r.file)).toString('base64') } : r;
   });
 

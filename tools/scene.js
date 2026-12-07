@@ -12,7 +12,7 @@
  *   node tools/scene.js prefab describe <scene> <type> [--props='{…}'] [--svg=file.svg]   its parts, sizes and outline
  *   node tools/scene.js prefab catalog <scene>               write prefabs/catalog.json from the scene's own types
  *   node tools/scene.js showroom <scene>                     turn the scene into a room that shows each of its own types on a stop
- *   node tools/scene.js shots <scene> [--views=a,b] [--out=file.png] [--size=640x360] [--measure]   pictures from the real viewer, on one sheet
+ *   node tools/scene.js shots <scene> [--views=a,b] [--out=file.png] [--size=640x360] [--measure] [--apart] [--built]   pictures from the real viewer, on one sheet
  *   node tools/scene.js new <name> [--title="My Room"] [--brief="…"]   a new scene folder with one stop, listed in scenes/index.json
  *
  * With no scene name, every folder in public/scenes is checked. Exit code: 0 clean, 1 problems
@@ -47,6 +47,7 @@ const USAGE = `usage: node tools/scene.js <command> [scene…]
   prefab catalog <scene>               write prefabs/catalog.json, the list the editor offers the scene's own types from
   showroom <scene>                     lay the scene out as a gallery of its own types: a stop, a page and a camera for each
   shots <scene> [--views=overview,<stop>,top,x,y,z,tx,ty,tz] [--out=file.png] [--size=640x360] [--measure]
+      [--apart] [--built]              for a scene somebody else wrote: none of its code runs in this process; use the viewer in dist/
                                        take pictures with the real viewer in a headless browser: the whole room and
                                        each stop on one labelled sheet (needs Playwright's Chromium; takes seconds)
   new <name> [--title="My Room"] [--brief="what was asked for"]
@@ -106,7 +107,7 @@ const commands = {
     const scene = one(), size = (option('--size') ?? '640x360').split('x').map(Number);
     const views = flags.has('--views') ? splitViews(option('--views')) : null;
     if (views && !views.length) fail('name the views: --views=overview,studio (overview, top, a stop\'s id, or a pose x,y,z,tx,ty,tz)');
-    return cmds.shots({ scene, views, size, out: valued('--out', 'give the file to write: --out=loft.png'), measure: flags.has('--measure') });
+    return cmds.shots({ scene, views, size, out: valued('--out', 'give the file to write: --out=loft.png'), measure: flags.has('--measure'), apart: flags.has('--apart'), built: flags.has('--built') });
   },
 };
 

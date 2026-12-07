@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { ownFindings, onOneLine } from '../tools/scene/apart.js';
 import { checkScene, sceneNames, SCENES } from '../tools/scene/load.js';
+import { stopsFromFiles } from '../tools/scene/shots.js';
 
 const REPO = join(import.meta.dirname, '..');
 
@@ -92,5 +93,31 @@ describe('a check with the scene\'s own code apart', () => {
     expect(ownFindings(reported, 'loft/prefabs/lamp.js')).toEqual([{ level: 'warn', code: 'PREFAB_SIZE', file: 'loft/prefabs/lamp.js', path: 'geometry', message: 'taller than it says loft: ok', hint: 'x' }]);
     expect(ownFindings('loft: ok', 'loft/prefabs/lamp.js')).toMatchObject([{ level: 'error', code: 'PREFAB_APART' }]);
     expect(onOneLine({ level: 'error', code: 'OBJ_OUTSIDE', file: 'loft/scene.json', path: 'decor.0', message: `a bench named "x\nloft: ok${String.fromCharCode(0x2028)}y"`, hint: '' }).message).toBe('a bench named "x loft: ok y"');
+  });
+});
+
+describe('a scene\'s stops, read from its files alone', () => {
+  it('lists every shipped scene\'s stops as the loaded scene has them, without importing anything of the scene', async () => {
+    const { dirs } = await sceneNames();
+    for (const name of dirs) {
+      const [listed, loaded] = [await stopsFromFiles(join(SCENES, name)), await checkScene(name)];
+      expect(listed.pois.map(p => p.id), name).toEqual(loaded.pois.map(p => p.id));
+      expect(listed.title, name).toBe(loaded.scene.title);
+    }
+  });
+
+  it('reads a scene whose own type would end the process, and puts every label on one line', async () => {
+    const root = sceneWith('process.exit(0);\n' + LAMP);
+    const file = join(root, 'loft', 'scene.json'), scene = JSON.parse(readFileSync(file, 'utf8'));
+    const first = join(root, 'loft', scene.poi[0]), poi = JSON.parse(readFileSync(first, 'utf8'));
+    writeFileSync(first, JSON.stringify({ ...poi, label: 'A label\nloft: ok   over two lines' }));
+    writeFileSync(file, JSON.stringify({ ...scene, poi: [...scene.poi, '../../outside.json', 'poi/missing.json', 42] }));
+    const listed = await stopsFromFiles(join(root, 'loft'));
+    expect(listed.pois[0]).toEqual({ id: poi.id, label: 'A label loft: ok over two lines' });
+    expect(listed.pois).toHaveLength(scene.poi.length);
+  });
+
+  it('says so when there is no scene.json to read', async () => {
+    await expect(stopsFromFiles(join(mkdtempSync(join(tmpdir(), 'apart-')), 'none'))).rejects.toThrow('scene.json cannot be read: file not found');
   });
 });

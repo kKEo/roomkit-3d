@@ -194,12 +194,12 @@ export async function showroom({ scene }) {
 }
 
 /** Pictures of the scene from the real viewer, on one sheet: `{ lines, code, file }`. Needs Playwright's Chromium. */
-export async function shots({ scene, views = null, size = [640, 360], out = undefined, measure = false }) {
+export async function shots({ scene, views = null, size = [640, 360], out = undefined, measure = false, apart = false, built = false }) {
   await known(scene);
   if (size.length !== 2 || !size.every(v => Number.isInteger(v) && v >= 160 && v <= 2560)) fail('--size is WIDTHxHEIGHT in pixels, such as --size=640x360');
   const { takeShots } = await import('./shots.js');
   let r;
-  try { r = await takeShots(scene, { views, size, measure, ...(out ? { out } : {}) }); } catch (e) { return { lines: [e.message], code: 1, file: null }; }
+  try { r = await takeShots(scene, { views, size, measure, apart, built, ...(out ? { out } : {}) }); } catch (e) { return { lines: [e.message], code: 1, file: null }; }
   return {
     lines: [
       `${scene}: ${plural(r.frames.length, 'picture')} (${r.frames.map(f => f.view).join(', ')}) on one sheet, ${r.width} × ${r.height} px, in ${(r.ms / 1000).toFixed(1)} s`,

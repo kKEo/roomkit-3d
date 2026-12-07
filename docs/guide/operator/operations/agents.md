@@ -79,6 +79,17 @@ node --no-warnings --permission --allow-fs-read=* --allow-worker tools/scene.js 
 - **What it does not prove.** A type still describes itself: its box, its clickable parts and the findings of its own check (`PREFAB_…`) are its own word, taken as data. A type that says it is smaller than it draws is found by looking at the scene, with `shots` or in the viewer, not by `check`.
 - Every finding is printed on one line, so text from a scene's files cannot pass for a line of the check's own.
 
+Pictures of such a scene are taken the same way:
+
+```bash
+node tools/scene.js shots <scene> --apart --built --out=/tmp/sheet.png
+```
+
+- **`--apart`** (`apart: true` on `scene_shots`): the scene is not loaded in the command's process. Its stops are read from its JSON files as text, and whether it can be shown at all is for the page to say. `--measure` cannot be used with it.
+- **`--built`** (`built: true`): the viewer is served from `dist/` as `npm run build` left it, as plain files. No development server compiles the app, nothing is written into the repository, and a picture takes about half as long.
+- **In a container** Chromium has no room for its own sandbox or its shared memory. Name what it needs in `ROOMKIT_CHROMIUM_FLAGS`, for example `--no-sandbox --disable-dev-shm-usage`; the flags are added to the ones `shots` always uses.
+- **What a picture does not prove.** The scene's own types run in the page: that is what draws them. A type can draw one thing for a picture and another for a visitor. A picture shows what the page showed, and a person in the viewer has the last word.
+
 `describe`, `plan`, `prefabs`, `prefab check` and `showroom` have no such mode: they run the scene's code in their own process. Their output is for reading, not for deciding.
 - **A sandbox.** `ROOMKIT_SCENES=/some/folder node tools/mcp.js` works on that folder of scenes instead of `public/scenes/` (it needs its own `index.json`: `{ "default": "x", "scenes": [] }`). The tests use this.
 
