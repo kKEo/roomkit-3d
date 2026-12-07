@@ -41,14 +41,14 @@ async function built(scene) {
 }
 
 /** Every problem in the named scenes (all of them when none is named): `{ lines, code, findings }`. */
-export async function check({ scenes = [], strict = false } = {}) {
+export async function check({ scenes = [], strict = false, apart = false } = {}) {
   const { dirs } = await sceneNames();
   const unknown = scenes.find(n => !dirs.includes(n));
   if (unknown) fail(`no scene folder "${unknown}" in public/scenes (there are: ${dirs.join(', ')})`);
   const lines = [], all = [];
   let bad = false;
   for (const name of scenes.length ? scenes : dirs) {
-    const { findings, expectations: { total, held }, brief: text } = await checkScene(name);
+    const { findings, expectations: { total, held }, brief: text } = await checkScene(name, undefined, { apart });
     all.push(...findings.map(f => ({ scene: name, ...f })));
     const count = level => findings.filter(f => f.level === level).length;
     if (count('error') || (strict && count('warn'))) bad = true;

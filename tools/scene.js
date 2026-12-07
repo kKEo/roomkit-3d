@@ -2,7 +2,7 @@
 /**
  * Scene tools for authors and coding agents: check a scene folder without opening a browser.
  *
- *   node tools/scene.js check [scene…] [--json] [--strict]   every problem in the scene, one per line
+ *   node tools/scene.js check [scene…] [--json] [--strict] [--apart]   every problem in the scene, one per line
  *   node tools/scene.js describe <scene>                     the scene in words: where things stand, what each camera sees
  *   node tools/scene.js plan <scene> [--svg=file.svg]        the floor plan as text, or as an SVG file
  *   node tools/scene.js prefabs [scene]                      the object types a scene can place, with sizes and props
@@ -34,6 +34,7 @@ const [cmd, ...names] = args.filter(a => !a.startsWith('--'));
 const USAGE = `usage: node tools/scene.js <command> [scene…]
 
   check [scene…] [--json] [--strict]   list every problem (config, references, positions, cameras)
+      [--apart]                        run the scene's own code in a worker of its own: for a scene somebody else wrote
   describe <scene>                     read the scene back in words, to compare with the brief it was built from
   plan <scene> [--svg=file.svg]        draw the floor plan as text, or write it as SVG
   prefabs [scene]                      list the object types with their sizes, props and clickable parts
@@ -65,7 +66,7 @@ const valued = (name, hint) => (flags.has(name) ? option(name) || fail(hint) : u
 /** Each resolves to what the command gave back, `{ lines, code? }`; its lines are printed and its code is the exit code. */
 const commands = {
   async check() {
-    const r = await cmds.check({ scenes: names, strict: flags.has('--strict') });
+    const r = await cmds.check({ scenes: names, strict: flags.has('--strict'), apart: flags.has('--apart') });
     return flags.has('--json') ? { lines: [JSON.stringify(r.findings, null, 2)], code: r.code } : r;
   },
   describe: () => cmds.describe({ scene: one() }),

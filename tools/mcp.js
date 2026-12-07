@@ -110,8 +110,11 @@ export function createServer() {
   tool('scene_check', {
     title: 'Check a scene', readOnly: true,
     description: 'Every problem in a scene, without a browser: config mistakes, missing files and broken references, objects outside the room or overlapping, cameras that do not see their stop, unreadable colours, the scene\'s own object types, and whether what its brief.json expects holds. One line each, with what to do. Without `scene`, every scene.',
-    input: { scene: scene.optional(), strict: z.boolean().default(true).describe('count warnings as failures; leave it on while building') },
-  }, ({ scene: s, strict }) => cmds.check({ scenes: s ? [s] : [], strict }));
+    input: {
+      scene: scene.optional(), strict: z.boolean().default(true).describe('count warnings as failures; leave it on while building'),
+      apart: z.boolean().default(false).describe('run the scene\'s own object types and transforms in a worker of their own, never in this server: for a scene somebody else wrote'),
+    },
+  }, ({ scene: s, strict, apart }) => cmds.check({ scenes: s ? [s] : [], strict, apart }));
 
   tool('scene_describe', {
     title: 'Read a scene back in words', readOnly: true,

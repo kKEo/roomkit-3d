@@ -12,6 +12,7 @@ This page lists every command the project defines or relies on. Run them from th
 | `make serve` | `make build`, then serve `dist/` at `http://localhost:4173` |
 | `make test` | the unit tests (`vitest run`), including building every scene in `public/scenes/` |
 | `make lint` | `eslint .` over everything except `dist/`, `site/` and `docs/` |
+| `node tools/scene.js check <scene> --apart` | the same check with the scene's own object types and transforms in a worker of their own, for a scene somebody else wrote; see [Working with coding agents](agents.md#checking-a-scene-somebody-else-wrote) |
 | `make scene-check` | `node tools/scene.js check`: every scene's config, references, object positions and cameras, without a browser; `SCENE=<name>` for one scene |
 | `node tools/scene.js describe <scene>` | the scene read back in words: where each object stands, what each stop's camera sees |
 | `node tools/scene.js plan <scene>` | the floor plan as text; `--svg=file.svg` writes a picture instead |

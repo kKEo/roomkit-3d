@@ -251,6 +251,8 @@ The command is safe to run again whenever a type is added or resized: the layout
 
 ## Where modules may come from
 
+This section is about the browser. For the scene tools, which run a scene's modules in Node, see [Checking a scene somebody else wrote](../operations/agents.md#checking-a-scene-somebody-else-wrote).
+
 A scene prefab is JavaScript running with the page's privileges, so trust is scoped to where scenes already come from: by default only modules on the **page's origin or the scenes' origin** (`VITE_SCENES_BASE`) load; any other URL is a config error `prefabs.<type>: could not load …: blocked: <origin> is not an allowed prefab origin`. To allow more, the operator lists origins in one of two places; the lists add up:
 
 ```json

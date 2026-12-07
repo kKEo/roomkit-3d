@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inspectScene } from '../../src/config/buildScene.js';
 import { inspectFindings } from '../../src/lint/rules.js';
 import { lintPrefab } from '../../src/lint/prefabRules.js';
+import { onOneLine, openApart, ownFindings } from './apart.js';
 
 /** Reading a scene folder from disk for the scene tools (tools/scene.js) and the test suite. */
 
@@ -48,14 +49,17 @@ async function freshImport(url) {
   return import(`${url}${version}`);
 }
 
-/** Builds a scene folder without throwing: `{ scene, pois, errors, files, dir }`. */
-export async function loadScene(name, root = SCENES) {
+/**
+ * Builds a scene folder without throwing: `{ scene, pois, errors, files, dir }`. With `apart` (see tools/scene/apart.js)
+ * the scene's own modules are imported in that worker and never in this process.
+ */
+export async function loadScene(name, root = SCENES, { apart = null } = {}) {
   const dir = join(root, name);
   const built = await inspectScene({
     name,
     read: readerFromDir(dir),
     resolveUrl: p => pathToFileURL(join(dir, p)).href,
-    loadModule: freshImport,
+    loadModule: apart ? apart.loadModule : freshImport,
   });
   return { ...built, dir, files: await textFiles(dir) };
 }
@@ -64,13 +68,20 @@ export async function loadScene(name, root = SCENES) {
  * Every finding for a scene folder (see src/lint/rules.js), with what its `brief.json` came to:
  * `expectations` is `{ total, held }` and `brief` the description the scene was built from, or null.
  */
-export async function checkScene(name, root = SCENES) {
-  const loaded = await loadScene(name, root);
-  const { listed } = await sceneNames(root);
-  const exists = path => stat(join(loaded.dir, path)).then(s => s.isFile(), () => false);
-  const result = await inspectFindings(loaded, { files: loaded.files, exists, listed: listed ? listed.includes(name) : undefined });
-  result.findings.push(...await checkPrefabs(loaded, { exists }), ...unplaced(loaded, name));
-  return { ...loaded, ...result };
+export async function checkScene(name, root = SCENES, { apart = false } = {}) {
+  // One worker per scene, ended with the check: a scene's code never meets another scene's.
+  const worker = apart ? openApart(apart === true ? {} : apart) : null;
+  try {
+    const loaded = await loadScene(name, root, { apart: worker });
+    const { listed } = await sceneNames(root);
+    const exists = path => stat(join(loaded.dir, path)).then(s => s.isFile(), () => false);
+    const result = await inspectFindings(loaded, { files: loaded.files, exists, listed: listed ? listed.includes(name) : undefined });
+    result.findings.push(...await checkPrefabs(loaded, { exists, apart: worker }), ...unplaced(loaded, name));
+    if (apart) result.findings = result.findings.map(onOneLine);
+    return { ...loaded, ...result };
+  } finally {
+    await worker?.close();
+  }
 }
 
 /** A type the scene declares but places nowhere: nothing shows it, and nothing would notice it break. */
@@ -92,10 +103,18 @@ export function ownPrefabs(loaded) {
 }
 
 /** Every finding for those types (src/lint/prefabRules.js): each is rendered without a browser and measured. `only` names one type. */
-export async function checkPrefabs(loaded, { exists, only = null } = {}) {
+export async function checkPrefabs(loaded, { exists, only = null, apart = null } = {}) {
   const out = [], sceneUrl = pathToFileURL(loaded.dir + sep).href;
   for (const { type, path, entry } of ownPrefabs(loaded)) {
     if (only && type !== only) continue;
+    if (apart) {
+      // The type is rendered and measured where its code may run; what comes back is its own report, cut down to that.
+      const file = `${loaded.dir.split(sep).pop()}/${path}`;
+      try { out.push(...ownFindings(await apart.lint({ type, path, file, sceneUrl }), file)); } catch (e) {
+        out.push({ level: 'error', code: 'PREFAB_APART', file, path: '', message: `the type's own check did not finish: ${e.message}`, hint: `run \`node tools/scene.js prefab check ${loaded.dir.split(sep).pop()} ${type}\` to see it fail` });
+      }
+      continue;
+    }
     const source = await readFile(join(loaded.dir, path), 'utf8').catch(() => null);
     out.push(...await lintPrefab({ type, entry, file: `${loaded.dir.split(sep).pop()}/${path}`, source, sceneUrl, exists }));
   }

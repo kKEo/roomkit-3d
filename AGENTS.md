@@ -11,6 +11,7 @@ Stack: Vite, React 19, react-three-fiber, three.js, zod 4, zustand. Plain JavaSc
 | `make check` | lint, unit tests, scene checks and build: run before every commit (after `npm install`, which `make` does when needed) |
 | `make test` / `make lint` / `make build` | each part alone |
 | `node tools/scene.js check [scene]` | every problem in a scene, in under a second, no browser: config, positions, cameras, the scene's own object types, and what its `brief.json` expects |
+| `node tools/scene.js check <scene> --apart` | the same check for a scene somebody else wrote: its own object types and transforms run in a worker (`tools/scene/apart.js`), never in the process that gives the verdict |
 | `node tools/scene.js describe <scene>` | the scene in words: where each object stands, what each camera sees |
 | `node tools/scene.js plan <scene>` | the floor plan as text (`--svg=file.svg` for a picture) |
 | `node tools/scene.js prefabs [scene]` | every object type: size, origin, props with defaults, clickable parts |

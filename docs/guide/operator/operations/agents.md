@@ -63,7 +63,23 @@ How it is built, and why:
 - **One implementation.** Each tool calls a function in `tools/scene/commands.js`, the one `tools/scene.js` calls for the command line, so the two fronts cannot drift. The functions print nothing and never exit: they return lines.
 - **Writing answers with the check.** `scene_write` returns every problem the scene has after the write, so the loop is one call per step, and a tool result is never an error merely because the scene has findings: an error result means the request made no sense (an unknown scene, a path outside the folder).
 - **Files stay in their folder.** Paths are relative to one scene folder and may not leave it; only `.json`, `.md`, `.js`, `.svg`, `.txt` and `.csv` can be written, half a megabyte at most. Pictures, video and models are put into the folder by other means.
-- **It runs code.** A scene's own object types are JavaScript modules, and checking them runs them in the server's process, as `check` does on the command line. Run the server only over scenes you would run yourself.
+- **It runs code.** A scene's own object types are JavaScript modules, and checking them runs them in the server's process, as `check` does on the command line. Run the server only over scenes you would run yourself, or check with `apart` (below).
+
+## Checking a scene somebody else wrote
+
+`check` loads a scene's own object types and transforms into the process that prints the verdict. Code that runs there can print a verdict of its own, or end the process with the exit code of a clean scene. When the scene's author is not you, and something depends on the answer, check it apart:
+
+```bash
+node --no-warnings --permission --allow-fs-read=* --allow-worker tools/scene.js check <scene> --strict --apart
+```
+
+- **`--apart`** (`apart: true` on `scene_check`): the scene's modules are imported only in a worker thread (`tools/scene/apartWorker.js`). The check asks the worker for plain data, what a type's `schema`, `placement`, `hotspots`, `geometry`, `solids` and `keys` give for some props, and holds each answer to the rules of any type's meta. A worker cannot end the process with a code of its choice, and what it writes to its output streams is dropped. One that never answers, or ends itself, is reported as an error of that type.
+- **The permission model** (the `node` flags): no code in the process may start a program, load a native add-on or write a file. Without it, code in the worker still could.
+- **What it finds is the same.** On every shipped scene the findings are identical with and without `--apart` (`test/apart.test.js`), and it takes about as long.
+- **What it does not prove.** A type still describes itself: its box, its clickable parts and the findings of its own check (`PREFAB_…`) are its own word, taken as data. A type that says it is smaller than it draws is found by looking at the scene, with `shots` or in the viewer, not by `check`.
+- Every finding is printed on one line, so text from a scene's files cannot pass for a line of the check's own.
+
+`describe`, `plan`, `prefabs`, `prefab check` and `showroom` have no such mode: they run the scene's code in their own process. Their output is for reading, not for deciding.
 - **A sandbox.** `ROOMKIT_SCENES=/some/folder node tools/mcp.js` works on that folder of scenes instead of `public/scenes/` (it needs its own `index.json`: `{ "default": "x", "scenes": [] }`). The tests use this.
 
 The server is `@modelcontextprotocol/server`, a dev dependency; `test/mcp.test.js` drives it with the SDK's client over an in-memory transport.
