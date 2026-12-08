@@ -1,5 +1,6 @@
 import { corners } from '../lib/footprint.js';
-import { roomWalls } from '../lib/walls.js';
+import { interiorWalls, roomWalls } from '../lib/walls.js';
+import { assertProblems, playAssertsSchema } from '../lib/play.js';
 import { DIRECTIONS, SIDES, findCorner, findWall } from '../config/placement.js';
 import { unknownKeys } from '../config/keyHelp.js';
 import { framing, objectBox, sceneObjects, segmentHitsBox } from './geometry.js';
@@ -245,8 +246,14 @@ export function checkBrief(scene, pois, raw) {
   let brief;
   try { brief = JSON.parse(raw); } catch (err) { add('EXPECT_INVALID', '', `invalid JSON — ${err.message}`); return none; }
   if (!brief || typeof brief !== 'object' || Array.isArray(brief)) { add('EXPECT_INVALID', '', 'a brief is { "text": "…", "expect": [ … ] }'); return none; }
-  const extra = Object.keys(brief).filter(k => k !== 'text' && k !== 'expect');
-  if (extra.length) add('EXPECT_INVALID', '', unknownKeys(extra, ['text', 'expect']));
+  const extra = Object.keys(brief).filter(k => k !== 'text' && k !== 'expect' && k !== 'play');
+  if (extra.length) add('EXPECT_INVALID', '', unknownKeys(extra, ['text', 'expect', 'play']));
+  // what a walk-through must show (src/lib/play.js): only read here, so a stop that does not exist is found without a browser
+  if (brief.play !== undefined) {
+    const play = playAssertsSchema.safeParse(brief.play);
+    if (!play.success) add('EXPECT_INVALID', 'play', `not a list of assertions about a walk-through (${play.error.issues.slice(0, 4).map(i => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ')})`, 'see `node tools/scene.js keys play`');
+    else for (const w of assertProblems(play.data, { stops: pois.map(p => p.id), walls: interiorWalls(scene.room).map(w => ({ name: w.name ?? null, openings: w.openings.length })) })) add('EXPECT_INVALID', `play.${w.index}`, w.message, 'see `node tools/scene.js keys play`');
+  }
   if (!str(brief.text)) add('EXPECT_INVALID', 'text', 'give the description the scene was built from');
   if (!Array.isArray(brief.expect)) { add('EXPECT_INVALID', 'expect', 'a list of expectations; see `node tools/scene.js keys brief`'); return { ...none, text: str(brief.text) ? brief.text : null }; }
 

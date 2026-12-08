@@ -13,6 +13,7 @@
  *   node tools/scene.js prefab catalog <scene>               write prefabs/catalog.json from the scene's own types
  *   node tools/scene.js showroom <scene>                     turn the scene into a room that shows each of its own types on a stop
  *   node tools/scene.js shots <scene> [--views=a,b] [--out=file.png] [--size=640x360] [--measure] [--apart] [--built]   pictures from the real viewer, on one sheet
+ *   node tools/scene.js play <scene> [--assert=file.json] [--solution=file.json] [--json] [--built]   play the scene through in the real viewer and hold the brief's `play` against it
  *   node tools/scene.js new <name> [--title="My Room"] [--brief="…"]   a new scene folder with one stop, listed in scenes/index.json
  *
  * With no scene name, every folder in public/scenes is checked. Exit code: 0 clean, 1 problems
@@ -50,6 +51,9 @@ const USAGE = `usage: node tools/scene.js <command> [scene…]
       [--apart] [--built]              for a scene somebody else wrote: none of its code runs in this process; use the viewer in dist/
                                        take pictures with the real viewer in a headless browser: the whole room and
                                        each stop on one labelled sheet (needs Playwright's Chromium; takes seconds)
+  play <scene> [--assert=file.json] [--solution=file.json] [--json] [--built]
+                                       play the scene through: visitors make the moves of its solution.json in the real
+                                       viewer, and what brief.json › play asserts is held against the result
   new <name> [--title="My Room"] [--brief="what was asked for"]
                                        start a scene folder (a room and one stop) and list it in scenes/index.json
 
@@ -103,6 +107,12 @@ const commands = {
     return { lines: [...r.lines, '', `wrote ${file}`] };
   },
   showroom: () => cmds.showroom({ scene: one() }),
+  async play() {
+    const r = await cmds.play({ scene: one(), assert: valued('--assert', 'give the file of assertions: --assert=play.json') ?? null, solution: valued('--solution', 'give the file of moves: --solution=solution.json') ?? null, built: flags.has('--built') });
+    if (!flags.has('--json')) return r;
+    const { ms: _ms, ...result } = r.result ?? { ok: false, error: r.lines[0] };
+    return { lines: [JSON.stringify({ scene: names[0], ...result })], code: r.code };
+  },
   shots() {
     const scene = one(), size = (option('--size') ?? '640x360').split('x').map(Number);
     const views = flags.has('--views') ? splitViews(option('--views')) : null;

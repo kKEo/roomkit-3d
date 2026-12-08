@@ -59,3 +59,67 @@ loft: 2 errors, 0 warnings, 0 notes, 12 of 14 expectations hold
 Both errors fail `make scene-check` and the test suite. A scene with a brief reports how many expectations hold in its summary line: `loft: ok, 14 expectations hold`.
 
 The `loft` example ships one (`public/scenes/loft/brief.json`). The editor carries the file through import and export unchanged; it does not edit it, so after moving things there, run the check again.
+
+## A walk-through
+
+A scene with locks or puzzles can also say what playing it through must show. `play`, a third key of `brief.json`, is a list of assertions about a stop or a doorway, before the first move or after the last:
+
+```json
+{
+  "text": "An escape room: two locked vault doors, and an exit room behind them.",
+  "expect": [],
+  "play": [
+    { "at": "start", "stop": "exit", "is": "locked" },
+    { "at": "start", "doorway": "first door", "is": "locked" },
+    { "at": "end", "stop": "exit", "is": "visited" }
+  ]
+}
+```
+
+| Assertion | True when |
+| --- | --- |
+| `{ "at": "start", "stop": S, "is": "locked" }` | the stop's lock holds it shut then; `"open"` is the opposite. `"at"` is `"start"` or `"end"` |
+| `{ "at": "end", "stop": S, "is": "visited" }` | a visitor got to the stop during the walk-through; asked at the end only |
+| `{ "at": "start", "doorway": "first door", "opening": 0, "is": "locked" }` | the doorway of the interior wall with that `name` is locked, or `"open"`; `opening` picks one of several, from 0 |
+
+How the scene is played through is a second file beside it, `solution.json`, written by whoever built the scene:
+
+```json
+{
+  "visitors": 2,
+  "steps": [
+    { "go": "riddle" },
+    { "click": "dial lock", "part": "dial 1", "times": 6 },
+    { "go": "plate-west" },
+    { "walk": "west plate" },
+    { "as": 2, "go": "plate-east" },
+    { "as": 2, "walk": "east plate" },
+    { "go": "exit" }
+  ]
+}
+```
+
+| Step | What the visitor does |
+| --- | --- |
+| `{ "go": S }` | goes to the stop, as a click on its marker does; `null` is the whole-room view. A locked stop refuses, and the walk-through stops there |
+| `{ "click": X, "part": "dial 1", "times": 6 }` | clicks that part of the object named X, by the handler a click reaches. `part` may be left out when the object has one clickable part; `times` defaults to 1. An object of a stop is clicked only by a visitor who is at that stop |
+| `{ "walk": X }` | in a scene with `camera.walk`: gets down on foot and walks straight ahead, from where the stop's camera looked, until standing on X; fails after 12 seconds |
+| `{ "wait": 500 }` | waits that many milliseconds, 5000 at most |
+
+`visitors` (1 to 4, default 1) says how many play at once, and `"as": 2` on a step gives the move to the second one. No step sets a shared value: a solution can only do what a visitor can.
+
+```sh
+node tools/scene.js play escape-room
+```
+
+```text
+escape-room: a walk-through by 2 visitors, in 18.4 s
+  move 1: goes to stop "riddle"
+  move 8 FAILED: goes to stop "plate-west": the viewer refused: Locked: the first vault door is still sealed.
+  the 9 moves after it were not made
+  holds: at the start, stop "exit" is locked
+  FAILS: at the end, stop "exit" is visited: no visitor got there
+escape-room: the walk-through does not hold: 7 of 17 moves made, 5 of 6 assertions true
+```
+
+The walk-through holds, with exit code 0, only when every move was made, every assertion is true and no page logged an error. `check` reads `play` as well, without a browser: an assertion about a stop or a wall the scene does not have is an `EXPECT_INVALID` error. The `escape-room` example ships both files. What a walk-through does not prove is in [Working with coding agents](../operations/agents.md#checking-a-scene-somebody-else-wrote).

@@ -22,6 +22,7 @@ import { reducedMotion, hasWebGL2 } from './lib/env.js';
 import { fmt } from './lib/text.js';
 import { dprOf } from './lib/gfx.js';
 import { installStill, stillFailed } from './ui/stillRig.js';
+import { installPlay, playFailed } from './ui/playRig.js';
 
 /** Turns a failed WebGL context (e.g. a blocklisted GPU) into the "unsupported" screen; other errors pass on. */
 class WebGLBoundary extends Component {
@@ -43,7 +44,7 @@ class WebGLBoundary extends Component {
  * With `still` (`{ view }`, from `?still` in the address; src/lib/still.js) it shows the room alone, from that
  * view, at once: no fly-in, no overlays, no keys. The editor never passes it.
  */
-export function Viewer({ still = null }) {
+export function Viewer({ still = null, play = null }) {
   const status = useStore(s => s.status);
   const scene = useStore(s => s.scene);
   const total = useStore(s => s.pois.length);
@@ -63,6 +64,7 @@ export function Viewer({ still = null }) {
     if (!live || introDone.current) return;
     introDone.current = true;
     if (still) { installStill(still); return; }
+    if (play) installPlay(play);
     const t = setTimeout(() => {
       setIntro(true);
       const st = useStore.getState();
@@ -72,7 +74,7 @@ export function Viewer({ still = null }) {
       else st.goTo(hash ?? start ?? null, dur);
     }, reducedMotion ? 100 : 650);
     return () => clearTimeout(t);
-  }, [live, still]);
+  }, [live, still, play]);
   // a browser that cannot draw the room has nothing to take a picture of
   useEffect(() => { if (still && !webgl) stillFailed(['this browser cannot show the room: WebGL 2 is missing or turned off']); }, [still, webgl]);
 
@@ -132,7 +134,7 @@ export function Viewer({ still = null }) {
 }
 
 /** The published viewer: loads the scene named in the URL and shows it; `still` is still mode (see `Viewer`). */
-export function App({ still = null }) {
+export function App({ still = null, play = null }) {
   useEffect(() => {
     loadScene()
       .then(({ scene, pois }) => {
@@ -142,7 +144,7 @@ export function App({ still = null }) {
         useStore.getState().setLoaded(scene, pois);
         if (still) useStore.setState(s => ({ settings: { ...s.settings, parallax: 0, warp: 0 } })); else startSync(scene);
       })
-      .catch(err => { console.error(err); useStore.getState().setError(err); if (still) stillFailed(err.lines ?? [String(err.message ?? err)]); });
-  }, [still]);
-  return <Viewer still={still} />;
+      .catch(err => { console.error(err); useStore.getState().setError(err); if (still) stillFailed(err.lines ?? [String(err.message ?? err)]); if (play) playFailed(err.lines ?? [String(err.message ?? err)]); });
+  }, [still, play]);
+  return <Viewer still={still} play={play} />;
 }

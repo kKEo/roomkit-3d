@@ -93,8 +93,10 @@ export function Solid({ shape = 'box', args = [1, 1, 1], fill = 'main', line = '
   const geometry = useGeometry(shape, args);
   const { hot, handlers } = useHotspot(hotspot);
   const outline = line && h(Outline, { geometry, line: hot ? 'glow' : line, threshold });
-  if (!fill) return h('group', { ...rest, ...handlers }, outline, children);
-  return h('mesh', { geometry, material: mats.fills[fill], ...rest, ...handlers }, outline, children);
+  // a hotspot's name travels with what is drawn, so a script that plays a visitor finds the part by it (src/ui/playRig.js)
+  const mark = hotspot ? { userData: { ...rest.userData, hotspot } } : null;
+  if (!fill) return h('group', { ...rest, ...mark, ...handlers }, outline, children);
+  return h('mesh', { geometry, material: mats.fills[fill], ...rest, ...mark, ...handlers }, outline, children);
 }
 
 /** Line segments from a flat [x,y,z, x,y,z, ...] array. */

@@ -32,14 +32,14 @@ describe('the MCP server', () => {
   it('says what it is for and offers one tool per job, each described and marked read-only or not', async () => {
     expect(client.getInstructions()).toBe(INSTRUCTIONS);
     const { tools } = await client.listTools();
-    expect(tools.map(t => t.name)).toEqual(['guide', 'scene_list', 'scene_read', 'scene_write', 'scene_remove', 'scene_new', 'scene_check', 'scene_describe', 'scene_plan', 'scene_keys', 'scene_shots', 'prefab_list', 'prefab_new', 'prefab_check', 'prefab_describe', 'showroom']);
+    expect(tools.map(t => t.name)).toEqual(['guide', 'scene_list', 'scene_read', 'scene_write', 'scene_remove', 'scene_new', 'scene_check', 'scene_describe', 'scene_plan', 'scene_keys', 'scene_shots', 'scene_play', 'prefab_list', 'prefab_new', 'prefab_check', 'prefab_describe', 'showroom']);
     for (const t of tools) {
       expect(t.description.length, t.name).toBeGreaterThan(60);
       expect(t.title, t.name).toBeTruthy();
       expect(t.inputSchema.type, t.name).toBe('object');
     }
     const flag = key => tools.filter(t => t.annotations[key]).map(t => t.name);
-    expect(flag('readOnlyHint')).toEqual(['guide', 'scene_list', 'scene_read', 'scene_check', 'scene_describe', 'scene_plan', 'scene_keys', 'scene_shots', 'prefab_list', 'prefab_check', 'prefab_describe']);
+    expect(flag('readOnlyHint')).toEqual(['guide', 'scene_list', 'scene_read', 'scene_check', 'scene_describe', 'scene_plan', 'scene_keys', 'scene_shots', 'scene_play', 'prefab_list', 'prefab_check', 'prefab_describe']);
     expect(flag('destructiveHint')).toEqual(['scene_remove']);
     expect(tools.find(t => t.name === 'scene_write').inputSchema.required).toEqual(['scene', 'path', 'text']);
   });

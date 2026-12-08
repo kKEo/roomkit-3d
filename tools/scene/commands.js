@@ -210,6 +210,20 @@ export async function shots({ scene, views = null, size = [640, 360], out = unde
   };
 }
 
+/**
+ * A walk-through in the real viewer (tools/scene/play.js): the moves of the scene's `solution.json` are made by
+ * one or more visitors and `brief.json › play` is held against what that left. `{ lines, code, result }`: code 0
+ * only when every move was made and every assertion is true; `result` is null when it could not be played at all.
+ * Needs Playwright's Chromium. None of the scene's code runs in this process.
+ */
+export async function play({ scene, assert = null, solution = null, built = false }) {
+  await known(scene);
+  const { runPlay, playLines } = await import('./play.js');
+  let r;
+  try { r = await runPlay(scene, { assert, solution, built }); } catch (e) { return { lines: [e.message, `${scene}: the walk-through does not hold: it could not be played`], code: 1, result: null }; }
+  return { lines: playLines(scene, r), code: r.ok ? 0 : 1, result: r };
+}
+
 // ── a scene's files, for a client that has no file system of its own ─────────────────────────────
 
 /** The kinds of file a scene's text is in; pictures, video and models are put in the folder by other means. */

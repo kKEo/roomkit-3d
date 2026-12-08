@@ -12,6 +12,7 @@ An agent that writes files has to find out whether they are right. Each rung bel
 | Check | `check <scene> --strict` | under a second, a few lines | is anything broken, impossible, or not what the brief expects? |
 | Read back | `describe`, `plan`, `prefab describe` | under a second, some thirty lines | is it the room, or the object, that was asked for? |
 | Look | `shots <scene>` | seconds, one picture | does it look right? |
+| Play | `play <scene>` | some twenty seconds | can it be played through: is the exit locked at the start, and is there a way to it? |
 | A person | the browser | minutes | taste: colour, motion, whether the text fits |
 
 All of them are `node tools/scene.js <command>`; [Commands](commands.md) lists every one. Three ideas keep mistakes from being made in the first place:
@@ -55,6 +56,7 @@ Inside the repository the path may be relative, as in the `.mcp.json` that is ch
 | `scene_new` | a new scene folder with a room and one stop; `brief` starts its `brief.json` | yes |
 | `scene_check`, `scene_describe`, `scene_plan`, `scene_keys` | as the commands of the same names | no |
 | `scene_shots` | the picture sheet, returned as an image | writes the picture to `tools/scene/out/` |
+| `scene_play` | a walk-through in the real viewer: the moves of `solution.json`, held against `brief.json › play` | no |
 | `prefab_list`, `prefab_check`, `prefab_describe` | as `prefabs`, `prefab check`, `prefab describe` | no |
 | `prefab_new`, `showroom` | as `prefab new` and `showroom` | yes |
 
@@ -89,6 +91,17 @@ node tools/scene.js shots <scene> --apart --built --out=/tmp/sheet.png
 - **`--built`** (`built: true`): the viewer is served from `dist/` as `npm run build` left it, as plain files. No development server compiles the app, nothing is written into the repository, and a picture takes about half as long.
 - **In a container** Chromium has no room for its own sandbox or its shared memory. Name what it needs in `ROOMKIT_CHROMIUM_FLAGS`, for example `--no-sandbox --disable-dev-shm-usage`; the flags are added to the ones `shots` always uses.
 - **What a picture does not prove.** The scene's own types run in the page: that is what draws them. A type can draw one thing for a picture and another for a visitor. A picture shows what the page showed, and a person in the viewer has the last word.
+
+A walk-through needs no such option:
+
+```sh
+node tools/scene.js play <scene> --built --json
+```
+
+- **`play`** never loads the scene in its own process. It reads the stops and walls from the scene's JSON files, the assertions from `brief.json › play` and the moves from `solution.json`, and the scene's code runs only in the pages. `--assert=<file>` and `--solution=<file>` read the two from elsewhere, for assertions that are kept where the scene's builder cannot change them.
+- **A move is one a visitor can make.** Go to a stop, click a part of an object, walk onto an object, wait. A solution cannot set a shared value. A stop that is locked refuses the visitor, and an object of a stop is clicked only from that stop.
+- **It starts a sync server of its own** (`server/index.js`) on a free port of the machine, and every visitor of the solution is a page of its own in one event. That is how a plate that needs two visitors at once is played.
+- **What a walk-through does not prove.** What a click does is decided by the scene's own types, and the pages say which stops are locked. So it shows that the scene can be played through as its builder says and that it starts locked, not that the puzzle is fair or that there is no shorter way. A person in the viewer judges that.
 
 `describe`, `plan`, `prefabs`, `prefab check` and `showroom` have no such mode: they run the scene's code in their own process. Their output is for reading, not for deciding.
 - **A sandbox.** `ROOMKIT_SCENES=/some/folder node tools/mcp.js` works on that folder of scenes instead of `public/scenes/` (it needs its own `index.json`: `{ "default": "x", "scenes": [] }`). The tests use this.

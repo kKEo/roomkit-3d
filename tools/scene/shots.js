@@ -27,12 +27,12 @@ import { objectBox } from '../../src/lint/geometry.js';
 const REPO = join(import.meta.dirname, '..', '..');
 const DEFAULT_SCENES = join(REPO, 'public', 'scenes');
 /** Software WebGL, so it runs on a machine with no GPU as well. */
-const CHROMIUM = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+export const CHROMIUM = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 /** Console errors that say nothing about the scene: fonts and icons a machine without a network cannot fetch. */
-const NOISE = [/fonts\.(googleapis|gstatic)\.com/, /favicon/, /ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED/];
+export const NOISE = [/fonts\.(googleapis|gstatic)\.com/, /favicon/, /ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED/];
 
 /** Serves `/scenes/…` from a folder other than public/scenes (a sandbox, `ROOMKIT_SCENES`). */
-const scenesFrom = root => ({
+export const scenesFrom = root => ({
   name: 'roomkit-scenes-root',
   configureServer(server) {
     server.middlewares.use('/scenes', async (req, res, next) => {
@@ -68,7 +68,7 @@ export async function stopsFromFiles(dir) {
 const MORE_MIME = { wasm: 'application/wasm', ico: 'image/x-icon', map: 'application/json' };
 
 /** The built viewer (dist/) as plain files on a free port, with `/scenes/…` from `scenes`. Resolves to `{ base, close }`. */
-async function serveBuilt(dist, scenes) {
+export async function serveBuilt(dist, scenes) {
   if (!(await stat(join(dist, 'index.html')).then(s => s.isFile(), () => false))) throw new Error('there is no built viewer in dist/: run `npm run build` first, or leave out --built');
   const under = (root, path) => { const file = resolve(root, `.${path}`); return file === root || file.startsWith(root + sep) ? file : null; };
   const server = createHttpServer(async (req, res) => {

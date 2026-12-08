@@ -35,7 +35,7 @@ export const INSTRUCTIONS = [
 const TOOL_MAP = [
   'This guide was written for an agent with a shell. Here, use the tools of this server in place of the commands it names:',
   '  node tools/scene.js check <scene> → scene_check          describe → scene_describe      plan → scene_plan',
-  '  prefabs → prefab_list      keys → scene_keys      new → scene_new      shots → scene_shots      showroom → showroom',
+  '  prefabs → prefab_list      keys → scene_keys      new → scene_new      shots → scene_shots      play → scene_play      showroom → showroom',
   '  prefab new / check / describe → prefab_new / prefab_check / prefab_describe',
   'Read a scene\'s files with scene_read and write them with scene_write, one whole file at a time; scene_write answers with the check, so there is no need to call scene_check after it.',
   '',
@@ -144,6 +144,12 @@ export function createServer() {
     const r = await cmds.shots({ scene: a.scene, views: a.views ?? null, size: [a.width, a.height], measure: a.measure, apart: a.apart, built: a.built });
     return r.file ? { ...r, image: (await readFile(r.file)).toString('base64') } : r;
   });
+
+  tool('scene_play', {
+    title: 'Play a scene through', readOnly: true,
+    description: 'A walk-through in the real viewer, in a headless browser: one or more visitors make the moves of the scene\'s solution.json (go to a stop, click a part of an object, walk onto an object, wait), and what brief.json › play asserts ("the exit is locked at the start", "the exit was visited at the end") is held against the result. Use it for a scene with locks or puzzles, after the check is clean. It says which move failed and why. Needs Playwright\'s Chromium on the machine that runs this server.',
+    input: { scene, built: z.boolean().default(false).describe('serve the viewer as `npm run build` left it in dist/, in place of a development server') },
+  }, a => cmds.play({ scene: a.scene, built: a.built }));
 
   tool('prefab_list', {
     title: 'The object types that can be placed', readOnly: true,

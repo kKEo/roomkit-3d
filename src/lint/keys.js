@@ -133,7 +133,21 @@ export const SECTIONS = {
     title: 'brief.json: the description and what must be true of the scene',
     text: () => ['brief.json: { "text": "<the description the scene was built from>", "expect": [ … ] }; X, Y are objects\' "name"s, S a stop\'s id',
       ...EXPECTATIONS.map(f => `  ${f.form} — ${f.says}`),
-      '  `node tools/scene.js check <scene>` reports each one that does not hold'],
+      '  `node tools/scene.js check <scene>` reports each one that does not hold',
+      '  what a walk-through must show is a third key, "play": see `keys play`'],
+  },
+  play: {
+    title: 'a walk-through: brief.json › play and solution.json',
+    text: () => [
+      'brief.json › "play" (optional): what a walk-through must show, a list of',
+      '  { "at": "start" | "end", "stop": S, "is": "locked" | "open" | "visited" } — before the first move or after the last, the stop\'s lock holds it shut, or does not; "visited" (at the end): a visitor got there',
+      '  { "at": "start" | "end", "doorway": "<an interior wall\'s name>", "opening"?: 0, "is": "locked" | "open" } — the same of a doorway',
+      'solution.json (beside brief.json, written by whoever built the scene): { "visitors"?: 1, "steps": [ … ] }, each step one move a visitor can make',
+      '  { "go": S } — go to a stop (null: the whole-room view); refused while the stop is locked',
+      '  { "click": X, "part"?: "<clickable part>", "times"?: 1 } — click a part of an object; one of a stop only from that stop',
+      '  { "walk": X } — in a scene visitors walk in: walk straight ahead from the stop\'s view until standing on the object',
+      '  { "wait": 500 } — milliseconds; every step but this takes "as": <visitor, from 1> when several play',
+      '  `node tools/scene.js play <scene>` makes the moves in the real viewer and reports each assertion that is not true'],
   },
 };
 

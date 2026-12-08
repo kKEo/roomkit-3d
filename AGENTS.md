@@ -18,6 +18,7 @@ Stack: Vite, React 19, react-three-fiber, three.js, zod 4, zustand. Plain JavaSc
 | `node tools/scene.js keys [section]` | every key of a scene's files with its type, default and meaning, a section at a time |
 | `node tools/scene.js new <name> --brief="…"` | a new scene folder, listed in `public/scenes/index.json`, with the description kept in `brief.json` |
 | `node tools/scene.js shots <scene>` | pictures from the real viewer on one labelled sheet, in seconds: read the file it names |
+| `node tools/scene.js play <scene>` | for a scene with locks or puzzles: visitors make the moves of `solution.json` in the real viewer, and `brief.json › play` is held against it |
 | `node tools/scene.js prefab new\|check\|describe <scene> <type>` | a new object type for a scene, checked and read back in Node, no browser |
 | `node tools/scene.js showroom <scene>` | a scene laid out as a gallery of its own object types, with a catalog |
 | `make dev` | the viewer at `http://localhost:5173/?scene=<name>`, the editor at `/edit.html?scene=<name>`; `PORT=5180` for another port |
@@ -71,8 +72,8 @@ Follow `.claude/skills/build-prefab/SKILL.md`. A type a scene brings along is on
 | `src/config/` | loading and validating a scene: `buildScene.js`, `schema.js` (each key's `.describe()` is what `keys` prints), `defaults.js`, `placement.js` (`at`, `facing`) |
 | `src/prefabs/` | object types and their metas; `registry.js` describes the meta contract; `sdkCore.js` and `sdk.js` are what a scene prefab is handed |
 | `src/lint/` | scene checks (`rules.js`), expectations (`expect.js`), geometry, the read-back (`describe.js`), the plan, the key reference (`keys.js`); for scene prefabs the Node stage (`stage.js`), their checks and read-back (`prefabRules.js`, `prefabDescribe.js`) and the showroom (`showroom.js`) |
-| `src/scene/`, `src/ui/` | the three.js scene and the DOM around it; `src/lib/still.js` and `src/ui/stillRig.js` are still mode (`?still`), which `shots` uses |
-| `tools/` | `scene.js` (the command line), `scene/commands.js` (what each command does), `scene/shots.js` (pictures), `mcp.js` (the same tools as an MCP server, registered in `.mcp.json`) |
+| `src/scene/`, `src/ui/` | the three.js scene and the DOM around it; `src/lib/still.js` and `src/ui/stillRig.js` are still mode (`?still`), which `shots` uses; `src/lib/play.js` and `src/ui/playRig.js` are play mode (`?play`), which `play` uses |
+| `tools/` | `scene.js` (the command line), `scene/commands.js` (what each command does), `scene/shots.js` (pictures), `scene/play.js` (walk-throughs), `mcp.js` (the same tools as an MCP server, registered in `.mcp.json`) |
 | `src/editor/` | the in-browser editor (`edit.html`); it edits the files' text in place |
 | `src/net/`, `server/` | shared events: the sync client and its Node server; `server/lobby.js` is the server's page of links for joining each scene (`SITE_URL`) |
 | `src/physics/` | a visitor's walking body: `engine.js` is the contract every engine meets, `builtin.js` the plain JavaScript one, `rapier.js` a WebAssembly one a scene asks for with `camera.walk.engine` (it alone has loose items, which the viewer does not use yet); `src/lib/solids.js` lists what is solid in a scene, `src/lib/walkMap.js` what can be reached on foot. `walker.js` is what the camera rig holds in a scene with `camera.walk`; see `docs/guide/operator/internals/physics.md` |

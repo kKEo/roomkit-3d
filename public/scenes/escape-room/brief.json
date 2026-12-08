@@ -90,5 +90,37 @@
       "count": "vaultDoor",
       "is": 2
     }
+  ],
+  "play": [
+    {
+      "at": "start",
+      "stop": "exit",
+      "is": "locked"
+    },
+    {
+      "at": "start",
+      "doorway": "first door",
+      "is": "locked"
+    },
+    {
+      "at": "start",
+      "doorway": "second door",
+      "is": "locked"
+    },
+    {
+      "at": "end",
+      "doorway": "first door",
+      "is": "open"
+    },
+    {
+      "at": "end",
+      "doorway": "second door",
+      "is": "open"
+    },
+    {
+      "at": "end",
+      "stop": "exit",
+      "is": "visited"
+    }
   ]
 }

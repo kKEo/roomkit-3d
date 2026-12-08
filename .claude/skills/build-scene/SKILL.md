@@ -106,7 +106,26 @@ This takes pictures with the real viewer, a few seconds, and prints the path of 
 
 If the command says Chromium is missing, say so in your report and finish without the picture; do not install anything unasked.
 
-## 7. Finish
+
+## 7. Play it through, when it has locks or puzzles
+
+If the brief has a `play` list ("the exit is locked at the start", "the exit is visited at the end"), the scene must be one that can be played through. Write the moves into `solution.json` beside `brief.json`:
+
+```json
+{ "visitors": 1, "steps": [
+  { "go": "riddle" },
+  { "click": "dial lock", "part": "dial 1", "times": 6 },
+  { "go": "exit" }
+] }
+```
+
+```sh
+node tools/scene.js play <name>
+```
+
+It makes the moves in the real viewer, some twenty seconds, and says which move failed and which assertion is not true. A move is one a visitor can make: `go` to a stop (refused while it is locked), `click` a part of an object (`prefabs` lists the clickable parts; an object of a stop is clicked from that stop), `walk` onto an object in a scene with `camera.walk`, `wait`. Nothing in a solution sets a shared value: if the only way to open a lock is to set its key, the scene has no way through. `node tools/scene.js keys play` lists both files' forms. Do not change the brief's `play` to make it pass.
+
+## 8. Finish
 
 - `make check` passes (it checks every scene, and the unit tests require the scene to be listed in `public/scenes/index.json`, which `new` did). If a test fails only because a new scene exists, that is a fault in the test: report it, do not work around it.
 - Report: the layout you built, each choice you made that the brief did not, that `check --strict` is clean with how many expectations, and what the picture showed. Say plainly what was not looked at: the panel's text fit, motion, video. Those need a person at `http://localhost:5180/?scene=<name>` (`make dev PORT=5180`).

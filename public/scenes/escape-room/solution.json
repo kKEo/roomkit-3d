@@ -1,0 +1,70 @@
+{
+  "visitors": 2,
+  "steps": [
+    {
+      "go": "riddle"
+    },
+    {
+      "click": "dial lock",
+      "part": "dial 1",
+      "times": 6
+    },
+    {
+      "click": "dial lock",
+      "part": "dial 2",
+      "times": 8
+    },
+    {
+      "click": "dial lock",
+      "part": "dial 3",
+      "times": 3
+    },
+    {
+      "go": "switches"
+    },
+    {
+      "click": "switch panel",
+      "part": "switch 1"
+    },
+    {
+      "click": "switch panel",
+      "part": "switch 3"
+    },
+    {
+      "go": "plate-west"
+    },
+    {
+      "walk": "west plate"
+    },
+    {
+      "as": 2,
+      "go": "plate-east"
+    },
+    {
+      "as": 2,
+      "walk": "east plate"
+    },
+    {
+      "go": "glyphs"
+    },
+    {
+      "click": "glyph console",
+      "part": "diamond button"
+    },
+    {
+      "click": "glyph console",
+      "part": "cone button"
+    },
+    {
+      "click": "glyph console",
+      "part": "sphere button"
+    },
+    {
+      "click": "glyph console",
+      "part": "box button"
+    },
+    {
+      "go": "exit"
+    }
+  ]
+}

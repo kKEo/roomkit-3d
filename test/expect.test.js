@@ -114,7 +114,7 @@ describe('brief.json: what cannot be read is said to be invalid, with what to wr
     expect(of('{ nope').findings.map(f => f.message)).toEqual([expect.stringMatching(/^invalid JSON — /)]);
     expect(of('[]').findings.map(f => f.message)).toEqual(['a brief is { "text": "…", "expect": [ … ] }']);
     expect(of('{ "expects": [] }').findings.map(f => `${f.path}: ${f.message}`)).toEqual([
-      ': unknown key "expects": did you mean "expect"? (known: text, expect)', 'text: give the description the scene was built from', 'expect: a list of expectations; see `node tools/scene.js keys brief`',
+      ': unknown key "expects": did you mean "expect"? (known: text, expect, play)', 'text: give the description the scene was built from', 'expect: a list of expectations; see `node tools/scene.js keys brief`',
     ]);
     expect(of(briefFile('A hall.'))).toEqual({ findings: [], total: 0, held: 0, text: 'A hall.' });
   });
